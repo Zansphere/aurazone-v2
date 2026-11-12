@@ -3,6 +3,7 @@ import { envConfig } from "./src/config/env.config.js";
 
 export default defineConfig({
   testDir: "./tests",
+  globalTeardown: "./src/fixtures/global-teardown.ts",
   timeout: 30000,
   expect: {
     timeout: 5000,

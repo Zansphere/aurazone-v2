@@ -33,6 +33,8 @@ const customerToken = jwt.sign(
   { expiresIn: "24h" }
 );
 
+import { autoRollbackTestData } from "../utils/auto-rollback.js";
+
 const collectionPath = path.resolve(__dirname, "../../fixtures/AuraZone_Admin_API_14_Modules_Collection.json");
 
 console.log("[Newman Runner] Starting Newman execution of 14 Admin Modules Collection...");
@@ -48,7 +50,7 @@ newman.run(
       { key: "customerToken", value: customerToken },
     ],
   },
-  function (err, summary) {
+  async function (err, summary) {
     if (err) {
       console.error("[Newman Runner] Error:", err);
       process.exit(1);
@@ -65,6 +67,10 @@ newman.run(
       });
       console.log(`===================================================================\n`);
     }
+
+    console.log("\n[Newman Runner] Initiating automatic test data rollback...");
+    await autoRollbackTestData();
+
     process.exit(failures > 0 ? 1 : 0);
   }
 );

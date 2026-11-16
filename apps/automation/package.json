@@ -11,6 +11,7 @@
     "test:web": "playwright test --project=web-chromium",
     "test:mobile-viewport": "playwright test --project=mobile-chrome",
     "test:mobile-native": "playwright test --project=mobile-native",
+    "test:mobile:inventory": "playwright test tests/mobile/admin-inventory.spec.ts --project=mobile-native",
     "test:smoke": "playwright test --grep \"@smoke\"",
     "test:regression": "playwright test --grep \"@regression\"",
     "test:role-based": "playwright test tests/api/role-based-api.spec.ts",
@@ -22,7 +23,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aurazone/database": "workspace:*",
     "@aurazone/utils": "workspace:*",
     "@aurazone/validators": "workspace:*",
     "@faker-js/faker": "^9.0.3",

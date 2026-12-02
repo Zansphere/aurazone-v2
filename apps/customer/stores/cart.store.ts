@@ -57,10 +57,12 @@ interface CartStore {
   cart: Cart | null;
   isLoading: boolean;
   isOpen: boolean;
+  cartError: string | null;
   addingVariantIds: Record<string, boolean>;
   mutatingItemIds: Record<string, boolean>;
   isVariantAdding: (variantId: string) => boolean;
   isItemMutating: (itemId: string) => boolean;
+  clearCartError: () => void;
   setIsOpen: (isOpen: boolean) => void;
   fetchCart: () => Promise<void>;
   addToCart: (
@@ -97,31 +99,42 @@ function calculateCartTotals(items: CartItem[]) {
   };
 }
 
+let guestSessionPromise: Promise<void> | null = null;
+let cartErrorTimer: ReturnType<typeof setTimeout> | null = null;
+
 export const useCartStore = create<CartStore>((set, get) => ({
   cart: null,
   isLoading: false,
   isOpen: false,
+  cartError: null,
   addingVariantIds: {},
   mutatingItemIds: {},
 
   isVariantAdding: (variantId: string) => Boolean(get().addingVariantIds[variantId]),
   isItemMutating: (itemId: string) => Boolean(get().mutatingItemIds[itemId]),
+  clearCartError: () => set({ cartError: null }),
 
   setIsOpen: (isOpen) => set({ isOpen }),
 
   initGuestSession: async () => {
     if (typeof window === "undefined") return;
-    const hasGuestSession = localStorage.getItem("guest_session_id");
-    if (!hasGuestSession) {
+    if (localStorage.getItem("guest_session_id")) return;
+    if (guestSessionPromise) return guestSessionPromise;
+
+    guestSessionPromise = (async () => {
       try {
         const res = await api.post<{ sessionId: string; guestId: string }>("/sessions");
-        if (res.success && res.data) {
+        if (res.success && res.data && !localStorage.getItem("guest_session_id")) {
           localStorage.setItem("guest_session_id", res.data.guestId);
         }
       } catch (e) {
         console.error("Failed to init guest session", e);
+      } finally {
+        guestSessionPromise = null;
       }
-    }
+    })();
+
+    return guestSessionPromise;
   },
 
   fetchCart: async () => {
@@ -142,6 +155,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
   addToCart: async (variantId, quantity, preview, openDrawer = true) => {
     // 1. Scoped loading state (only for this specific variant button)
     set((state) => ({
+      cartError: null,
       addingVariantIds: { ...state.addingVariantIds, [variantId]: true },
     }));
 
@@ -207,12 +221,16 @@ export const useCartStore = create<CartStore>((set, get) => ({
         await get().fetchCart();
         if (openDrawer) set({ isOpen: true });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to add to cart:", error);
-      // Rollback on network failure
-      if (previousSnapshot) {
-        set({ cart: previousSnapshot });
-      }
+      const message = error?.message || "Could not add item to cart. Please try again.";
+      if (cartErrorTimer) clearTimeout(cartErrorTimer);
+      cartErrorTimer = setTimeout(() => set({ cartError: null }), 5000);
+      // Rollback on network/stock failure
+      set({
+        ...(previousSnapshot ? { cart: previousSnapshot } : {}),
+        cartError: message,
+      });
       throw error;
     } finally {
       set((state) => {

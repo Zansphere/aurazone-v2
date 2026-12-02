@@ -9,7 +9,6 @@ import {
   Mail,
   MailCheck,
   ArrowRight,
-  ExternalLink,
   RotateCcw,
   Check,
   AlertTriangle,
@@ -195,45 +194,25 @@ function VerifyForm() {
   // Case 4: Registration Success / Verification Pending Instruction Page
   return (
     <div className="flex min-h-[70vh] items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 sm:p-10 text-center shadow-xl space-y-6">
-        {/* Animated Envelope Icon */}
-        <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[var(--color-accent-light)] to-[var(--color-primary)]/10 text-[var(--color-accent)] shadow-[var(--shadow-md)] border border-[var(--color-accent)]/20">
-          <MailCheck size={40} />
-          <div className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow">
-            <Check size={14} strokeWidth={3} />
-          </div>
+      <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 sm:p-8 text-center shadow-xl space-y-5">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+          <MailCheck size={32} />
         </div>
 
-        {/* Headline & Primary Message */}
-        <div className="space-y-2">
-          <span className="inline-block rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 px-3 py-1 text-xs font-bold">
-            Email Verification Required
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-[var(--font-heading)] text-[var(--color-text-primary)] tracking-tight">
-            Verify Your Email Address
+        <div className="space-y-1.5">
+          <h1 className="text-xl sm:text-2xl font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">
+            Verify your email
           </h1>
-          <p className="text-sm font-semibold text-[var(--color-text-primary)] max-w-md mx-auto pt-1">
-            Please check your email inbox and click the verification link to activate your account.
+          <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
+            We sent a verification link to{" "}
+            <strong className="font-mono text-[var(--color-text-primary)]">{displayEmail}</strong>.
+            Click the link in the email to activate your account.
           </p>
         </div>
 
-        {/* Email Callout Box */}
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-base)] p-4 text-xs text-[var(--color-text-secondary)] space-y-2 text-left">
-          <div className="flex items-center gap-2 text-[var(--color-text-primary)] font-medium">
-            <Mail size={15} className="text-[var(--color-accent)] shrink-0" />
-            <span>Sent to: <strong className="font-mono text-xs">{displayEmail}</strong></span>
-          </div>
-          <p className="leading-relaxed">
-            We have sent an activation email containing a secure link. Please verify your email before
-            accessing features that require a verified account, such as placing orders and modifying
-            profile details.
-          </p>
-        </div>
-
-        {/* Feedback Alerts */}
         {resendSuccess && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-800 dark:text-emerald-300 font-semibold flex items-center justify-center gap-2">
-            <Check size={15} /> A fresh verification link has been sent to your inbox!
+            <Check size={15} /> Verification link sent! Check your inbox.
           </div>
         )}
         {resendError && (
@@ -242,49 +221,32 @@ function VerifyForm() {
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="space-y-3 pt-1">
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <a
-              href="https://mail.google.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] py-3 px-4 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-all shadow-sm"
-            >
-              Open Gmail <ExternalLink size={13} />
-            </a>
-            <a
-              href="https://outlook.live.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] py-3 px-4 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)] transition-colors"
-            >
-              Open Outlook <ExternalLink size={13} />
-            </a>
-          </div>
-
+        <div className="space-y-2.5 pt-1">
           <button
             type="button"
             onClick={handleResend}
             disabled={countdown > 0 || resending}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--color-border)] py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] transition-colors disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] py-3 px-4 text-xs sm:text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors disabled:opacity-50 shadow-sm"
           >
-            <RotateCcw size={13} className={resending ? "animate-spin" : ""} />
+            <RotateCcw size={14} className={resending ? "animate-spin" : ""} />
             {countdown > 0
-              ? `Resend link available in ${countdown}s`
+              ? `Resend link in ${countdown}s`
               : resending
               ? "Sending link..."
-              : "Didn't receive the email? Resend Verification Link"}
+              : "Resend Verification Link"}
           </button>
-        </div>
 
-        {/* Bottom Help / Links */}
-        <div className="pt-2 border-t border-[var(--color-border)] flex flex-col sm:flex-row items-center justify-between text-[11px] text-[var(--color-text-tertiary)] gap-2">
-          <span>Tip: Check your spam or promotions folder</span>
-          <Link href="/login" className="font-semibold text-[var(--color-accent)] hover:underline">
-            Already verified? Sign in
+          <Link
+            href="/"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] py-2.5 px-4 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)] transition-colors"
+          >
+            Continue Shopping <ArrowRight size={13} />
           </Link>
         </div>
+
+        <p className="pt-2 border-t border-[var(--color-border)] text-[11px] text-[var(--color-text-tertiary)]">
+          Can&apos;t find it? Check your spam or junk folder.
+        </p>
       </div>
     </div>
   );

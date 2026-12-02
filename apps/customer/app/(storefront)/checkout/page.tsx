@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { MapPin, Plus, CreditCard, Lock, ChevronRight, Tag, Truck, Check, X, Sparkles, Mail } from "lucide-react";
 import Link from "next/link";
@@ -11,11 +11,18 @@ import Script from "next/script";
 import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
 import { useCouponStore } from "@/stores/coupon.store";
+import { AuthGate } from "@/components/providers/AuthGate";
 
-export default function CheckoutPage() {
+function CheckoutContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
+
+  const buyNowVariantId = searchParams.get("buyNow");
+  const buyNowSlug = searchParams.get("slug");
+  const buyNowQty = Math.max(1, parseInt(searchParams.get("qty") || "1", 10) || 1);
+  const isBuyNow = Boolean(buyNowVariantId && buyNowSlug);
 
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
@@ -57,7 +64,7 @@ export default function CheckoutPage() {
       case "phone":
         if (!trimmed) return "Phone number is required";
         const cleanedPhone = trimmed.replace(/\s+/g, "");
-        if (!/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+?[1-9]\d{9,14}$/.test(cleanedPhone)) {
+        if (!/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(cleanedPhone)) {
           return "Please enter a valid 10-digit mobile number (e.g. 9876543210)";
         }
         return "";
@@ -79,6 +86,7 @@ export default function CheckoutPage() {
         if (!trimmed) return "State is required";
         if (trimmed.length < 2) return "State must be at least 2 characters";
         if (trimmed.length > 50) return "State cannot exceed 50 characters";
+        if (!/^[a-zA-Z\s.-]+$/.test(trimmed)) return "State should only contain letters and spaces";
         return "";
       case "postalCode":
         if (!trimmed) return "PIN code is required";
@@ -134,10 +142,16 @@ export default function CheckoutPage() {
   const { cart, isLoading: isCartLoading, fetchCart } = useCartStore();
 
   useEffect(() => {
-    if (!cart) {
+    if (!isBuyNow && !cart) {
       fetchCart();
     }
-  }, [cart, fetchCart]);
+  }, [isBuyNow, cart, fetchCart]);
+
+  const { data: buyNowData, isLoading: isBuyNowLoading } = useQuery({
+    queryKey: ["buy-now-product", buyNowSlug],
+    queryFn: () => api.get<any>(`/products/${buyNowSlug}`),
+    enabled: isBuyNow,
+  });
 
   const { data: addressData } = useQuery({
     queryKey: ["addresses"],
@@ -149,10 +163,13 @@ export default function CheckoutPage() {
     mutationFn: (data: any) => api.post("/payments/verify", data),
     onSuccess: (res: any, variables: any) => {
       setIsPaymentGatewayOpen(false);
-      useCartStore.setState({ cart: null });
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
-      fetchCart();
-      router.push(`/order-confirmation/${variables.trackingToken}`);
+      if (!isBuyNow) {
+        useCartStore.setState({ cart: null });
+        queryClient.invalidateQueries({ queryKey: ["cart"] });
+        fetchCart();
+      }
+      const targetToken = res?.data?.trackingToken || variables.trackingToken || variables.orderId;
+      router.push(`/order-confirmation/${targetToken}`);
     },
     onError: (err: any) => {
       setIsPaymentGatewayOpen(false);
@@ -161,10 +178,24 @@ export default function CheckoutPage() {
   });
 
   const createPaymentMutation = useMutation({
-    mutationFn: (data: { orderId: string }) => api.post<any>("/payments/create", data),
+    mutationFn: (data: { orderId: string; trackingToken?: string | null }) => api.post<any>("/payments/create", { orderId: data.orderId }),
     onSuccess: (res, variables) => {
+      const rollbackOrder = () => {
+        api.post(`/orders/${variables.orderId}/fail-payment`)
+          .then(() => fetchCart())
+          .catch(console.error);
+      };
+
+      if (typeof (window as any).Razorpay !== "function") {
+        setIsPaymentGatewayOpen(false);
+        rollbackOrder();
+        alert("Payment gateway is still loading or blocked. Please try again.");
+        return;
+      }
+
       setIsPaymentGatewayOpen(true);
       let paymentCompleted = false;
+      const resolvedTrackingToken = res.data.trackingToken || variables.trackingToken;
 
       const options = {
         key: res.data.keyId,
@@ -179,7 +210,8 @@ export default function CheckoutPage() {
             razorpayOrderId: response.razorpay_order_id,
             razorpayPaymentId: response.razorpay_payment_id,
             razorpaySignature: response.razorpay_signature,
-            trackingToken: (variables as any).trackingToken
+            orderId: variables.orderId,
+            trackingToken: resolvedTrackingToken
           });
         },
         prefill: {
@@ -194,33 +226,39 @@ export default function CheckoutPage() {
           ondismiss: function () {
             setIsPaymentGatewayOpen(false);
             if (!paymentCompleted) {
-              api.post(`/orders/${variables.orderId}/fail-payment`)
-                .then(() => fetchCart())
-                .catch(console.error);
+              rollbackOrder();
             }
           }
         }
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', function (response: any) {
+      try {
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on('payment.failed', function () {
+          setIsPaymentGatewayOpen(false);
+          rollbackOrder();
+          alert("Payment failed. Please try again.");
+        });
+        rzp.open();
+      } catch (err) {
         setIsPaymentGatewayOpen(false);
-        api.post(`/orders/${variables.orderId}/fail-payment`)
-          .then(() => fetchCart())
-          .catch(console.error);
-        alert("Payment failed. Please try again.");
-      });
-      rzp.open();
+        rollbackOrder();
+        console.error("Failed to open Razorpay modal:", err);
+        alert("Could not open payment gateway. Please try again.");
+      }
     },
-    onError: (err: any) => {
+    onError: (err: any, variables) => {
       setIsPaymentGatewayOpen(false);
+      api.post(`/orders/${variables.orderId}/fail-payment`)
+        .then(() => fetchCart())
+        .catch(console.error);
       alert("Failed to initialize payment gateway: " + err.message);
     }
   });
 
   const placeOrderMutation = useMutation({
     mutationFn: (data: any) =>
-      api.post<{ id: string; trackingToken: string }>("/orders", data),
+      api.post<{ id: string; trackingToken: string }>(isBuyNow ? "/orders/direct" : "/orders", data),
     onSuccess: (res) => {
       const order = res.data;
       if (!order || !order.id) return;
@@ -228,20 +266,69 @@ export default function CheckoutPage() {
       if (paymentMethod === "RAZORPAY") {
         createPaymentMutation.mutate({ orderId: order.id, trackingToken: order.trackingToken } as any);
       } else {
-        useCartStore.setState({ cart: null });
-        queryClient.invalidateQueries({ queryKey: ["cart"] });
-        fetchCart();
+        if (!isBuyNow) {
+          useCartStore.setState({ cart: null });
+          queryClient.invalidateQueries({ queryKey: ["cart"] });
+          fetchCart();
+        }
         router.push(`/order-confirmation/${order.trackingToken}`);
       }
     },
-    onError: () => {
+    onError: (err: any) => {
       setIsPaymentGatewayOpen(false);
+      alert(err?.message || "Failed to place order. Please try again.");
     }
   });
 
   const addresses = addressData?.data ?? [];
-  const items = cart?.items ?? [];
-  const subtotal = cart?.subtotal ?? 0;
+
+  const buyNowProduct = buyNowData?.data;
+  const buyNowVariant = isBuyNow
+    ? (buyNowProduct?.variants ?? []).find((v: any) => v.id === buyNowVariantId)
+    : null;
+  const buyNowStock = buyNowVariant?.inventory?.quantity ?? 0;
+  const buyNowAvailable = Boolean(
+    buyNowProduct &&
+      buyNowProduct.isActive !== false &&
+      buyNowVariant &&
+      buyNowVariant.isAvailable !== false &&
+      buyNowStock >= buyNowQty
+  );
+
+  const items = isBuyNow
+    ? buyNowProduct && buyNowVariant
+      ? [
+          {
+            id: `buy-now-${buyNowVariant.id}`,
+            variantId: buyNowVariant.id,
+            productId: buyNowProduct.id,
+            quantity: buyNowQty,
+            unitPrice: Number(buyNowVariant.price),
+            isAvailable: buyNowAvailable,
+            unavailableReason: !buyNowAvailable
+              ? buyNowStock === 0
+                ? "Out of stock"
+                : `Only ${buyNowStock} in stock (requested ${buyNowQty})`
+              : null,
+            variant: {
+              ...buyNowVariant,
+              product: {
+                id: buyNowProduct.id,
+                name: buyNowProduct.name,
+                slug: buyNowProduct.slug,
+                store: buyNowProduct.store,
+              },
+            },
+          },
+        ]
+      : []
+    : cart?.items ?? [];
+
+  const subtotal = isBuyNow
+    ? buyNowVariant
+      ? Number(buyNowVariant.price) * buyNowQty
+      : 0
+    : cart?.subtotal ?? 0;
 
   const checkoutItemInputs = items.map((it: any) => ({
     productId: it.variant?.product?.id || it.productId,
@@ -320,6 +407,10 @@ export default function CheckoutPage() {
     } else {
       data.addressId = selectedAddressId;
     }
+    if (isBuyNow) {
+      data.variantId = buyNowVariantId;
+      data.quantity = buyNowQty;
+    }
     placeOrderMutation.mutate(data);
   };
 
@@ -339,7 +430,9 @@ export default function CheckoutPage() {
     }
   };
 
-  if (isCartLoading || isAuthLoading) {
+  const isProcessing = placeOrderMutation.isPending || createPaymentMutation.isPending || verifyPaymentMutation.isPending || isPaymentGatewayOpen;
+
+  if ((isBuyNow ? isBuyNowLoading : isCartLoading && !cart) || isAuthLoading) {
     return (
       <div className="section-container py-16 text-center flex justify-center">
         <div className="animate-spin h-8 w-8 border-4 border-[var(--color-primary)] border-t-transparent rounded-full"></div>
@@ -347,7 +440,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && !isProcessing) {
     return (
       <div className="section-container py-16 text-center">
         <p className="text-lg font-semibold text-[var(--color-text-primary)]">Your cart is empty</p>
@@ -357,8 +450,6 @@ export default function CheckoutPage() {
       </div>
     );
   }
-
-  const isProcessing = placeOrderMutation.isPending || createPaymentMutation.isPending || verifyPaymentMutation.isPending || isPaymentGatewayOpen;
 
   return (
     <>
@@ -820,5 +911,23 @@ export default function CheckoutPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <div className="section-container py-6">
+      <AuthGate pageLabel="checkout" icon={<Lock size={28} className="text-[var(--color-text-tertiary)]" />}>
+        <Suspense
+          fallback={
+            <div className="section-container py-16 text-center flex justify-center">
+              <div className="animate-spin h-8 w-8 border-4 border-[var(--color-primary)] border-t-transparent rounded-full" />
+            </div>
+          }
+        >
+          <CheckoutContent />
+        </Suspense>
+      </AuthGate>
+    </div>
   );
 }

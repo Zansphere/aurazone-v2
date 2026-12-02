@@ -16,9 +16,12 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchOverlayOpen, setSearchOverlayOpen] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const [verifyResent, setVerifyResent] = useState(false);
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const { user, isAuthenticated, logout } = useAuthStore();
-  const { cart, fetchCart } = useCartStore();
+  const { user, isAuthenticated, logout, resendVerification } = useAuthStore();
+  const { cart, cartError, clearCartError, fetchCart } = useCartStore();
   const router = useRouter();
 
   // Global shortcut (Cmd+K / Ctrl+K) to open search
@@ -80,6 +83,30 @@ export function Navbar() {
     router.push("/");
   };
 
+  useEffect(() => {
+    if (verifyCooldown <= 0) return;
+    const timer = setTimeout(() => setVerifyCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [verifyCooldown]);
+
+  const handleBannerResend = async () => {
+    if (resendingVerify || verifyCooldown > 0) return;
+    setResendingVerify(true);
+    try {
+      await resendVerification();
+      setVerifyResent(true);
+      setVerifyCooldown(60);
+      setTimeout(() => setVerifyResent(false), 4000);
+    } catch {
+      // Fall back to verify page for detailed error feedback
+      if (user?.email) {
+        router.push(`/verify?sent=true&email=${encodeURIComponent(user.email)}`);
+      }
+    } finally {
+      setResendingVerify(false);
+    }
+  };
+
   const initials = user?.fullName
     ? user.fullName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()
     : user?.email?.[0]?.toUpperCase() ?? "U";
@@ -87,14 +114,31 @@ export function Navbar() {
   return (
     <>
       {isAuthenticated && user && !user.isEmailVerified && (
-        <div className="bg-gradient-to-r from-amber-600 to-amber-700 text-white text-[11px] font-medium py-1.5 px-4 text-center flex items-center justify-center gap-2 shadow-sm">
-          <span>Please check your email inbox and click the verification link to activate your account.</span>
-          <Link
-            href={`/verify?sent=true&email=${encodeURIComponent(user.email)}`}
-            className="underline font-bold text-amber-100 hover:text-white transition-colors ml-1"
-          >
-            View Instructions →
-          </Link>
+        <div className="bg-gradient-to-r from-amber-600 to-amber-700 text-white text-[11px] font-medium py-1.5 px-4 text-center flex flex-wrap items-center justify-center gap-x-3 gap-y-1 shadow-sm">
+          <span>Please verify your email address ({user.email}).</span>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleBannerResend}
+              disabled={resendingVerify || verifyCooldown > 0}
+              className="underline font-bold text-white hover:text-amber-100 transition-colors disabled:opacity-70 disabled:no-underline cursor-pointer"
+            >
+              {verifyResent
+                ? "Verification email sent!"
+                : resendingVerify
+                ? "Sending..."
+                : verifyCooldown > 0
+                ? `Resend in ${verifyCooldown}s`
+                : "Resend Email"}
+            </button>
+            <span className="opacity-50">·</span>
+            <Link
+              href={`/verify?sent=true&email=${encodeURIComponent(user.email)}`}
+              className="text-amber-100 hover:text-white underline transition-colors"
+            >
+              Details
+            </Link>
+          </div>
         </div>
       )}
       <header
@@ -102,8 +146,9 @@ export function Navbar() {
         className="relative w-full z-40 flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-surface)]/95 backdrop-blur-md px-4 md:px-8"
       >
         {/* Logo */}
-        <Link href="/" className="text-lg font-bold font-[var(--font-heading)] text-[var(--color-text-primary)] shrink-0">
-          AuraZone
+        <Link href="/" className="flex items-center gap-2 text-lg font-bold font-[var(--font-heading)] text-[var(--color-text-primary)] shrink-0">
+          <img src="/aurazone-logo.svg" alt="AuraZone" className="h-7 w-7 object-contain" />
+          <span>AuraZone</span>
         </Link>
 
         {/* Desktop nav */}
@@ -160,9 +205,10 @@ export function Navbar() {
 
           {/* User menu */}
           {isAuthenticated ? (
-            <div ref={userMenuRef} className="relative hidden md:block">
+            <div ref={userMenuRef} className="relative">
               <button
                 onClick={() => setUserMenuOpen((o) => !o)}
+                aria-label="Account menu"
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-accent)] text-white text-xs font-semibold hover:opacity-90 transition-opacity ml-1"
               >
                 {initials}
@@ -206,7 +252,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/profile"
-              className="hidden md:flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] transition-colors"
               title="My Account"
               aria-label="My Account"
             >
@@ -349,6 +395,24 @@ export function Navbar() {
         isOpen={searchOverlayOpen}
         onClose={() => setSearchOverlayOpen(false)}
       />
+
+      {/* Global Cart Error Toast */}
+      {cartError && (
+        <div
+          role="alert"
+          className="fixed bottom-20 md:bottom-6 right-4 z-[70] flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800 shadow-lg max-w-sm"
+        >
+          <span className="flex-1">{cartError}</span>
+          <button
+            type="button"
+            onClick={clearCartError}
+            aria-label="Dismiss error"
+            className="text-red-500 hover:text-red-800"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </>
   );
 }

@@ -17,7 +17,10 @@ export function Footer() {
       <div className="section-container">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
           <div>
-            <p className="font-bold font-[var(--font-heading)] text-[var(--color-text-primary)] mb-3">AuraZone</p>
+            <div className="flex items-center gap-2 mb-3">
+              <img src="/aurazone-logo.svg" alt="AuraZone" className="h-7 w-7 object-contain" />
+              <p className="font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">AuraZone</p>
+            </div>
             <p className="text-sm text-[var(--color-text-secondary)]">Your one-stop multi-store destination for fashion, home, cosmetics and more.</p>
           </div>
           <div>

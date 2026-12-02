@@ -93,8 +93,21 @@ export default function OrderDetailPage() {
   const statusMeta = getOrderStatusMeta(order.status);
   const currentStepIdx = statusMeta.stepIndex;
 
-  // Accurate 18% inclusive GST breakdown
-  const gst = calculateGstBreakdown(Number(order.totalAmount));
+  // Accurate 18% inclusive GST breakdown on product total (excluding delivery fee)
+  const itemsSubtotal = (order.items ?? []).reduce(
+    (sum: number, item: any) => sum + Number(item.subtotal || item.price * item.quantity || 0),
+    0
+  );
+  const discountAmount = Number(order.discountAmount ?? 0);
+  const grandTotal = Number(order.totalAmount);
+  const storedDeliveryFee = Number(order.deliveryFee ?? 0);
+  const derivedDeliveryFee = Math.max(
+    0,
+    Math.round((grandTotal - Math.max(0, itemsSubtotal - discountAmount)) * 100) / 100
+  );
+  const deliveryFee = storedDeliveryFee > 0 ? storedDeliveryFee : derivedDeliveryFee;
+  const productTotal = Math.max(0, Math.round((grandTotal - deliveryFee) * 100) / 100);
+  const gst = calculateGstBreakdown(productTotal);
 
   return (
     <div className="space-y-6">
@@ -377,11 +390,15 @@ export default function OrderDetailPage() {
             </div>
             <div className="flex justify-between text-[var(--color-text-secondary)]">
               <span>Delivery Fee</span>
-              <span className="text-emerald-600 font-semibold">FREE</span>
+              {deliveryFee === 0 ? (
+                <span className="text-emerald-600 font-semibold">FREE</span>
+              ) : (
+                <span>₹{formatCurrency(deliveryFee)}</span>
+              )}
             </div>
             <div className="border-t border-[var(--color-border)] pt-2 flex justify-between font-bold text-sm text-[var(--color-text-primary)]">
               <span>Total Paid (Inclusive of 18% GST)</span>
-              <span>₹{formatCurrency(gst.totalAmount)}</span>
+              <span>₹{formatCurrency(grandTotal)}</span>
             </div>
           </div>
         </div>
@@ -507,11 +524,15 @@ export default function OrderDetailPage() {
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Delivery Charges</span>
-                  <span className="font-semibold text-emerald-600">FREE</span>
+                  {deliveryFee === 0 ? (
+                    <span className="font-semibold text-emerald-600">FREE</span>
+                  ) : (
+                    <span>₹{formatCurrency(deliveryFee)}</span>
+                  )}
                 </div>
                 <div className="flex justify-between font-black text-sm text-gray-900 border-t border-gray-200 pt-2 mt-1">
                   <span>Grand Total (Incl. 18% GST)</span>
-                  <span>₹{formatCurrency(gst.totalAmount)}</span>
+                  <span>₹{formatCurrency(grandTotal)}</span>
                 </div>
               </div>
 

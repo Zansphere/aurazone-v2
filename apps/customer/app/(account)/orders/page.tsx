@@ -11,7 +11,7 @@ import { getOrderStatusMeta } from "@/lib/order-status";
 
 export default function OrdersPage() {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
 
   // Search / Lookup state for guests or other devices
   const [lookupOrderNumber, setLookupOrderNumber] = useState("");
@@ -20,8 +20,9 @@ export default function OrdersPage() {
   const [searchError, setSearchError] = useState("");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["my-orders"],
+    queryKey: ["my-orders", isAuthenticated, user?.id ?? null],
     queryFn: () => api.get<any[]>("/orders"),
+    enabled: !isAuthLoading,
   });
 
   const orders = Array.isArray(data?.data) ? data.data : [];
@@ -91,7 +92,7 @@ export default function OrdersPage() {
           )}
         </div>
 
-        {isLoading ? (
+        {isLoading || isAuthLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-24 shimmer rounded-2xl" />

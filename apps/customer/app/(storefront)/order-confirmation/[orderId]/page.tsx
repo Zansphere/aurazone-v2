@@ -10,9 +10,12 @@ export default function OrderConfirmationPage() {
   const params = useParams();
   const orderId = params.orderId as string;
 
+  const isValidOrderId = Boolean(orderId && orderId !== "null" && orderId !== "undefined");
+
   const { data, isLoading } = useQuery({
     queryKey: ["order", orderId],
     queryFn: () => api.get<any>(`/orders/track/${orderId}`),
+    enabled: isValidOrderId,
   });
 
   const order = data?.data;

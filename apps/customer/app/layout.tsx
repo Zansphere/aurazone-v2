@@ -5,6 +5,10 @@ import { Providers } from "@/context/Providers";
 export const metadata: Metadata = {
   title: { template: "%s | AuraZone", default: "AuraZone — Multi-Store Shopping" },
   description: "Shop fashion, home essentials, cosmetics, toys and more at AuraZone — your one-stop multi-store destination.",
+  icons: {
+    icon: "/aurazone-logo.svg",
+    apple: "/aurazone-logo.svg",
+  },
   openGraph: {
     siteName: "AuraZone",
     type: "website",

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuthStore } from "@/stores/auth.store";
 import { api } from "@/lib/api";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -535,10 +536,25 @@ function AuthenticatedProfileView({ user }: { user: any }) {
   };
 
   const handleSaveProfile = async () => {
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
+      setProfileError("Profile name is required");
+      return;
+    }
+    if (trimmedName.length > 50) {
+      setProfileError("Profile name must not exceed 50 characters");
+      return;
+    }
+    const cleanedPhone = phone.trim().replace(/\s+/g, "");
+    if (cleanedPhone && !/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(cleanedPhone)) {
+      setProfileError("Please enter a valid 10-digit mobile number");
+      return;
+    }
+
     setSavingProfile(true);
     setProfileError("");
     try {
-      await api.put("/users/profile", { fullName, phone });
+      await api.put("/users/profile", { fullName: trimmedName, phone: cleanedPhone });
       await fetchUser();
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 2500);
@@ -661,6 +677,8 @@ function AuthenticatedProfileView({ user }: { user: any }) {
             </label>
             <input
               type="text"
+              maxLength={50}
+              required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Enter your full name"
@@ -734,8 +752,7 @@ function AuthenticatedProfileView({ user }: { user: any }) {
             <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] block">
               Current Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
@@ -748,8 +765,7 @@ function AuthenticatedProfileView({ user }: { user: any }) {
               <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 New Password
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 6 characters"
@@ -761,8 +777,7 @@ function AuthenticatedProfileView({ user }: { user: any }) {
               <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Confirm New Password
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"

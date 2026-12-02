@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { User, ShoppingCart, Heart, MapPin, ArrowLeft, LogIn } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { User, ShoppingCart, Heart, MapPin, ArrowLeft, LogIn, LogOut } from "lucide-react";
 import { useAuthStore } from "@/stores/auth.store";
 
 const ACCOUNT_TABS = [
@@ -14,7 +14,13 @@ const ACCOUNT_TABS = [
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, isAuthenticated } = useAuthStore();
+  const router = useRouter();
+  const { user, isAuthenticated, logout } = useAuthStore();
+
+  const handleSignOut = async () => {
+    await logout();
+    router.push("/");
+  };
 
   return (
     <div className="section-container py-8">
@@ -37,7 +43,15 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </p>
         </div>
 
-        {!isAuthenticated && (
+        {isAuthenticated ? (
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="inline-flex self-start sm:self-auto items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] transition-colors"
+          >
+            <LogOut size={14} /> Sign Out
+          </button>
+        ) : (
           <div className="flex items-center gap-2">
             <Link
               href="/login"

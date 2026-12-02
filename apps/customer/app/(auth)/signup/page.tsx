@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
 import Link from "next/link";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function SignupPage() {
         </div>
         <div>
           <label className="text-xs font-semibold text-[var(--color-text-tertiary)] uppercase block mb-1">Password</label>
-          <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
+          <PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-accent)]" />
         </div>
       </div>

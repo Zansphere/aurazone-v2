@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Lock } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -112,8 +113,7 @@ function ResetPasswordForm() {
                 <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">
                   New Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -126,8 +126,7 @@ function ResetPasswordForm() {
                 <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">
                   Confirm Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

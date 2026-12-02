@@ -26,7 +26,16 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
     const body = request.body as { fullName?: string; avatar?: string; phone?: string };
     if (body.fullName !== undefined) {
       if (typeof body.fullName !== "string" || !body.fullName.trim()) {
-        return sendError(reply, "Full name cannot be empty", 400);
+        return sendError(reply, "Profile name is required", 400);
+      }
+      if (body.fullName.trim().length > 50) {
+        return sendError(reply, "Profile name must not exceed 50 characters", 400);
+      }
+    }
+    if (body.phone !== undefined && body.phone !== null && body.phone.trim() !== "") {
+      const cleanedPhone = body.phone.trim().replace(/\s+/g, "");
+      if (!/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(cleanedPhone)) {
+        return sendError(reply, "Please enter a valid 10-digit mobile number", 400);
       }
     }
     const user = await prisma.user.update({
@@ -34,7 +43,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       data: {
         ...(body.fullName !== undefined && { fullName: body.fullName.trim() }),
         ...(body.avatar !== undefined && { avatar: body.avatar }),
-        ...(body.phone !== undefined && { phone: body.phone }),
+        ...(body.phone !== undefined && { phone: body.phone?.trim() ? body.phone.trim().replace(/\s+/g, "") : null }),
       },
       select: { id: true, email: true, phone: true, fullName: true, avatar: true, role: true, isEmailVerified: true },
     });

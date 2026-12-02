@@ -43,7 +43,7 @@ export async function listCategories(opts?: {
           orderBy: { sortOrder: "asc" },
           select: { id: true, name: true, slug: true, isActive: true },
         },
-        _count: { select: { products: true } },
+        _count: { select: { products: { where: { deletedAt: null } } } },
       },
     }),
     prisma.category.count({ where }),
@@ -257,7 +257,14 @@ export async function updateCategory(
 export async function deleteCategory(id: string, adminId?: string): Promise<void> {
   const category = await prisma.category.findUnique({
     where: { id },
-    include: { _count: { select: { products: true, children: true } } },
+    include: {
+      _count: {
+        select: {
+          products: { where: { deletedAt: null } },
+          children: { where: { deletedAt: null } },
+        },
+      },
+    },
   });
 
   if (!category) {
@@ -278,10 +285,16 @@ export async function deleteCategory(id: string, adminId?: string): Promise<void
     );
   }
 
-  // Soft delete
+  // Soft delete and free slug for future reuse
+  const now = new Date();
   await prisma.category.update({
     where: { id },
-    data: { deletedAt: new Date(), deletedBy: adminId ?? null, isActive: false },
+    data: {
+      deletedAt: now,
+      deletedBy: adminId ?? null,
+      isActive: false,
+      slug: `${category.slug}--deleted-${now.getTime()}`,
+    },
   });
 
   if (adminId) {

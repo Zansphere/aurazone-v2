@@ -37,6 +37,16 @@ vi.mock("../../services/order.service.js", () => ({
   getOrderByTrackingToken: vi.fn(),
 }));
 
+vi.mock("../../middleware/auth.js", () => ({
+  authenticate: async (request: any, reply: any) => {
+    if (!request.headers.authorization) {
+      return reply.status(401).send({ success: false, message: "Unauthorized" });
+    }
+    request.user = { userId: "user_123", email: "test@example.com", role: "CUSTOMER" };
+  },
+  optionalAuth: async () => {},
+}));
+
 import { prisma } from "@aurazone/database";
 import * as orderService from "../../services/order.service.js";
 
@@ -103,7 +113,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: { paymentMethod: "COD" },
       });
 
@@ -117,7 +127,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: {
           addressId: "addr_123",
           paymentMethod: "CRYPTO", // invalid
@@ -130,7 +140,7 @@ describe("Order Routes", () => {
       expect(json.message).toContain("Valid paymentMethod");
     });
 
-    it("returns 401 if neither user nor guest session is present", async () => {
+    it("returns 401 if user is not authenticated", async () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders",
@@ -146,13 +156,7 @@ describe("Order Routes", () => {
       expect(json.message).toBe("Unauthorized");
     });
 
-    it("returns 401 if guest session is expired", async () => {
-      vi.mocked(prisma.guestSession.findFirst).mockResolvedValueOnce({
-        id: "sess_123",
-        sessionId: "sess_123",
-        expiresAt: new Date(Date.now() - 1000),
-      } as any);
-
+    it("returns 401 for guest-only requests without authentication", async () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders",
@@ -166,7 +170,7 @@ describe("Order Routes", () => {
       expect(response.statusCode).toBe(401);
       const json = JSON.parse(response.payload);
       expect(json.success).toBe(false);
-      expect(json.message).toBe("Session expired");
+      expect(json.message).toBe("Unauthorized");
     });
 
     it("returns 201 with standard envelope on successful cart checkout", async () => {
@@ -182,7 +186,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: {
           addressId: "addr_123",
           paymentMethod: "COD",
@@ -252,7 +256,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders/direct",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: {
           quantity: 1,
           addressId: "addr_123",
@@ -270,7 +274,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders/direct",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: {
           variantId: "var_123",
           quantity: 0,
@@ -298,7 +302,7 @@ describe("Order Routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/orders/direct",
-        headers: { "x-guest-session": "sess_123" },
+        headers: { authorization: "Bearer test-token" },
         payload: {
           variantId: "11111111-2222-3333-4444-555555555555",
           quantity: 2,

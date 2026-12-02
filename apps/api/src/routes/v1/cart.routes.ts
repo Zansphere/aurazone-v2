@@ -5,7 +5,7 @@ import { toRupees, calcItemSubtotalPaise } from "@aurazone/utils";
 import { prisma } from "@aurazone/database";
 import { optionalAuth } from "../../middleware/auth.js";
 import { sendSuccess, sendError, handleRouteError } from "../../middleware/response.js";
-import { holdInventory, releaseInventory } from "../../services/inventory.service.js";
+import { releaseInventory } from "../../services/inventory.service.js";
 
 const cartRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("preHandler", optionalAuth);
@@ -235,24 +235,25 @@ const cartRoutes: FastifyPluginAsync = async (fastify) => {
 
       const cart = await getOrCreateActiveCart(request, reply);
 
-      const stock = (variant.inventory?.quantity ?? 0) - (variant.inventory?.reserved ?? 0);
+      const stock = variant.inventory?.quantity ?? 0;
       const existing = await prisma.cartItem.findFirst({
         where: { cartId: cart.id, variantId: parsed.data.variantId },
       });
 
       const qtyToAdd = parsed.data.quantity ?? 1;
-      if (qtyToAdd > stock) return sendError(reply, `Only ${stock} available in stock`, 400);
+      const newTotalQty = (existing?.quantity ?? 0) + qtyToAdd;
+      if (newTotalQty > stock) {
+        return sendError(reply, stock === 0 ? "Out of stock" : `Only ${stock} available in stock`, 400);
+      }
 
       if (existing) {
         // Atomic increment prevents lost updates under concurrent requests
-        await prisma.cartItem.update({ 
-          where: { id: existing.id }, 
-          data: { quantity: { increment: qtyToAdd } } 
+        await prisma.cartItem.update({
+          where: { id: existing.id },
+          data: { quantity: { increment: qtyToAdd } },
         });
-        await holdInventory(parsed.data.variantId, qtyToAdd, existing.id, `Cart hold for ${cart.id}`);
       } else {
-        // Create the cart item first to get its ID, then hold
-        const newItem = await prisma.cartItem.create({
+        await prisma.cartItem.create({
           data: {
             cartId: cart.id,
             productId: variant.product.id,
@@ -261,7 +262,6 @@ const cartRoutes: FastifyPluginAsync = async (fastify) => {
             unitPrice: variant.price,
           },
         });
-        await holdInventory(parsed.data.variantId, qtyToAdd, newItem.id, `Cart hold for ${cart.id}`);
       }
 
       const enriched = await getEnrichedCart(cart.id);
@@ -321,14 +321,9 @@ const cartRoutes: FastifyPluginAsync = async (fastify) => {
         return sendError(reply, "Product variant is no longer available", 400);
       }
 
-      const stock = (item.variant.inventory?.quantity ?? 0) - (item.variant.inventory?.reserved ?? 0);
-      const diff = parsed.data.quantity - item.quantity;
-
-      if (diff > 0) {
-        if (diff > stock) return sendError(reply, `Only ${stock} more available in stock`, 400);
-        await holdInventory(item.variantId, diff, item.id, `Cart hold for ${item.cartId}`);
-      } else if (diff < 0) {
-        await releaseInventory(item.variantId, Math.abs(diff), item.id, `Cart release for ${item.cartId}`);
+      const stock = item.variant.inventory?.quantity ?? 0;
+      if (parsed.data.quantity > stock) {
+        return sendError(reply, stock === 0 ? "Out of stock" : `Only ${stock} available in stock`, 400);
       }
 
       await prisma.cartItem.update({

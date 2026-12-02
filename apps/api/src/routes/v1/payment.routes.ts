@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { prisma, type PaymentStatus } from "@aurazone/database";
 import crypto from "crypto";
-import { optionalAuth } from "../../middleware/auth.js";
+import { authenticate, optionalAuth } from "../../middleware/auth.js";
 import { sendSuccess, sendError } from "../../middleware/response.js";
 import { env } from "../../config/env.js";
 import * as orderService from "../../services/order.service.js";
@@ -11,7 +11,7 @@ import { toPaise, toRupees } from "@aurazone/utils";
 
 const paymentRoutes: FastifyPluginAsync = async (fastify) => {
   // ─── Create Razorpay order ──────────────────────────────────────────────────
-  fastify.post("/create", { preHandler: [optionalAuth] }, async (request, reply) => {
+  fastify.post("/create", { preHandler: [authenticate] }, async (request, reply) => {
     const { orderId } = request.body as { orderId: string };
     const order = await prisma.order.findUnique({ where: { id: orderId } });
 
@@ -148,7 +148,7 @@ const paymentRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   // ─── Client-side signature verification ─────────────────────────────────────
-  fastify.post("/verify", { preHandler: [optionalAuth] }, async (request, reply) => {
+  fastify.post("/verify", { preHandler: [authenticate] }, async (request, reply) => {
     const { razorpayOrderId, razorpayPaymentId, razorpaySignature } =
       (request.body as {
         razorpayOrderId?: string;
@@ -189,6 +189,8 @@ const paymentRoutes: FastifyPluginAsync = async (fastify) => {
       return sendSuccess(reply, { message: "Payment already verified", orderId: payment.orderId });
     }
 
+    const trackingToken = payment.order.trackingToken || crypto.randomBytes(16).toString("hex");
+
     // Atomic confirmation transaction
     await prisma.$transaction(
       async (tx) => {
@@ -203,7 +205,6 @@ const paymentRoutes: FastifyPluginAsync = async (fastify) => {
         });
 
         // 2. Transition Order to RECEIVED status via State Machine
-        const trackingToken = payment.order.trackingToken || crypto.randomBytes(16).toString("hex");
         await tx.order.update({
           where: { id: payment.orderId },
           data: {
@@ -250,7 +251,7 @@ const paymentRoutes: FastifyPluginAsync = async (fastify) => {
       console.error("[PaymentRoutes] Non-blocking payment email error:", e);
     }
 
-    return sendSuccess(reply, { message: "Payment verified successfully", orderId: payment.orderId });
+    return sendSuccess(reply, { message: "Payment verified successfully", orderId: payment.orderId, trackingToken });
   });
 
   // ─── Razorpay Webhook (Durable Deduplication & Server-to-Server Processing) ──

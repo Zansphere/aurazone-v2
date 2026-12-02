@@ -214,7 +214,7 @@ export async function commitOrderInventory(
     const result: Array<{ quantity: number; reserved: number }> = await tx.$queryRaw`
       UPDATE "Inventory"
       SET quantity = quantity - ${qty},
-          reserved = GREATEST(reserved - ${reservedRelease}, 0)
+          reserved = LEAST(GREATEST(reserved - ${reservedRelease}, 0), quantity - ${qty})
       WHERE variant_id = ${item.variantId} AND quantity >= ${qty}
       RETURNING quantity, reserved
     `;

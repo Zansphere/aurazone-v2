@@ -22,6 +22,29 @@ interface EmailPayload {
   to: string;
   subject: string;
   html: string;
+  text?: string;
+  replyTo?: string;
+}
+
+/**
+ * Strips HTML tags and normalizes whitespace to generate a plain-text email fallback.
+ * Sending multipart/alternative (both text and html) improves spam-filter deliverability.
+ */
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 ($1)")
+    .replace(/<\/(p|div|h1|h2|h3|li|tr|br)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&copy;/gi, "(c)")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
 }
 
 /**
@@ -30,7 +53,7 @@ interface EmailPayload {
  * Eliminates BullMQ / Redis polling to prevent exhausting serverless Redis request quotas.
  */
 async function dispatchEmail(payload: EmailPayload, maxRetries = 2): Promise<void> {
-  const { to, subject, html } = payload;
+  const { to, subject, html, text, replyTo } = payload;
 
   if (!to || !to.includes('@')) {
     console.warn(`[EmailService] Skipped sending email: invalid recipient "${to}"`);
@@ -52,7 +75,9 @@ async function dispatchEmail(payload: EmailPayload, maxRetries = 2): Promise<voi
           from: smtpFrom,
           to,
           subject,
+          text: text || htmlToPlainText(html),
           html,
+          ...(replyTo || process.env.SMTP_REPLY_TO ? { replyTo: replyTo || process.env.SMTP_REPLY_TO } : {}),
         });
         console.log(`[EmailService] Email sent successfully to ${to} (Message ID: ${info.messageId})`);
         return;
@@ -237,7 +262,8 @@ export const EmailService = {
   async sendEmailVerification(email: string, verifyUrl: string) {
     await dispatchEmail({
       to: email,
-      subject: `Verify Your Email Address | AuraZone`,
+      subject: `Confirm your AuraZone email address`,
+      text: `Welcome to AuraZone!\n\nPlease confirm your email address by visiting:\n${verifyUrl}\n\nThis link will expire in 24 hours.`,
       html: createEmailWrapper(
         "Verify Your Email",
         `
@@ -246,6 +272,9 @@ export const EmailService = {
           <a href="${verifyUrl}" class="btn">Verify Email Address</a>
           <p style="font-size: 12px; color: #64748b; margin-top: 24px;">
             This link will expire in 24 hours.
+          </p>
+          <p style="font-size: 11px; color: #94a3b8; word-break: break-all;">
+            Or copy and paste this link into your browser:<br>${verifyUrl}
           </p>
         `
       ),

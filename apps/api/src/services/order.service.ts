@@ -235,6 +235,7 @@ export async function createOrderFromCart(
 
   const totalAmountDecimal = toRupees(totalAmountPaise);
   const discountAmountDecimal = toRupees(discountPaise);
+  const deliveryFeeDecimal = toRupees(deliveryFeePaise);
 
   const orderNumber = generateOrderNumber();
   // Issue #6: Only generate tracking token for COD orders at creation time.
@@ -291,6 +292,7 @@ export async function createOrderFromCart(
         totalAmount: totalAmountDecimal,
         couponId: appliedCouponId,
         discountAmount: discountAmountDecimal,
+        deliveryFee: deliveryFeeDecimal,
         notes: guestEmail ? `Guest Email: ${guestEmail}` : null,
         items: {
           create: cart.items.map((item) => ({
@@ -587,6 +589,7 @@ export async function createDirectOrder(
 
   const totalAmountDecimal = toRupees(totalAmountPaise);
   const discountAmountDecimal = toRupees(discountPaise);
+  const deliveryFeeDecimal = toRupees(deliveryFeePaise);
 
   const orderNumber = generateOrderNumber();
   const trackingToken = paymentMethod === "COD" ? crypto.randomBytes(16).toString("hex") : null;
@@ -622,6 +625,7 @@ export async function createDirectOrder(
           totalAmount: totalAmountDecimal,
           couponId: appliedCouponId,
           discountAmount: discountAmountDecimal,
+          deliveryFee: deliveryFeeDecimal,
           notes: guestEmail ? `Guest Email: ${guestEmail}` : null,
           items: {
             create: [

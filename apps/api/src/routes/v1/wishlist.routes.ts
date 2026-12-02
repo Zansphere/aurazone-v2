@@ -2,7 +2,6 @@ import type { FastifyPluginAsync } from "fastify";
 import { prisma } from "@aurazone/database";
 import { authenticate } from "../../middleware/auth.js";
 import { sendSuccess, sendError, handleRouteError } from "../../middleware/response.js";
-import { holdInventory } from "../../services/inventory.service.js";
 
 const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook("preHandler", authenticate);
@@ -129,9 +128,8 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
           where: { id: existingCartItem.id },
           data: { quantity: { increment: 1 } },
         });
-        await holdInventory(variant.id, 1, existingCartItem.id, `Wishlist move hold for ${cart.id}`);
       } else {
-        const newCartItem = await prisma.cartItem.create({
+        await prisma.cartItem.create({
           data: {
             cartId: cart.id,
             productId: wishlistItem.productId,
@@ -140,7 +138,6 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
             unitPrice: variant.price,
           },
         });
-        await holdInventory(variant.id, 1, newCartItem.id, `Wishlist move hold for ${cart.id}`);
       }
 
       await prisma.wishlistItem.delete({ where: { id: itemId } });

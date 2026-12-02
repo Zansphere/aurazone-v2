@@ -57,6 +57,7 @@ const buildServer = async () => {
         "https://api.aurazone.shop",
         "http://localhost:3000",
         "http://localhost:3001",
+        "http://192.168.1.19:3000"
       ].filter(Boolean);
 
       const isAllowed =

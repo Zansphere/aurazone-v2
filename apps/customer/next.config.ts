@@ -1,4 +1,11 @@
+import fs from "fs";
+import path from "path";
 import type { NextConfig } from "next";
+
+const rootEnvPath = path.resolve(process.cwd(), "../../.env");
+if (fs.existsSync(rootEnvPath)) {
+  process.loadEnvFile(rootEnvPath);
+}
 
 const nextConfig: NextConfig = {
   transpilePackages: [

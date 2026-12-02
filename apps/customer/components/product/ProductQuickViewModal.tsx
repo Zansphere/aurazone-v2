@@ -34,8 +34,10 @@ export function ProductQuickViewModal({ product, isOpen, onClose }: ProductQuick
   const images = variant?.images ?? [];
   const price = Number(variant?.price ?? 0);
   const comparePrice = variant?.compareAtPrice ? Number(variant.compareAtPrice) : null;
-  const discount = comparePrice ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
-  const stock = isAvailable ? (variant?.inventory?.quantity ?? 10) : 0;
+  const discount = comparePrice && comparePrice > price ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
+  const stock = isAvailable
+    ? Math.max(0, (variant?.inventory?.quantity ?? 0) - ((variant?.inventory as { reserved?: number } | undefined)?.reserved ?? 0))
+    : 0;
   const attributes = variant?.attributes ?? [];
 
   const isWishlisted = product?.id ? hasWishlistItem(product.id) : false;

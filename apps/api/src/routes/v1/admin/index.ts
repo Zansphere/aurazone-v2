@@ -1297,6 +1297,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
           variant: {
             include: {
               product: { select: { id: true, name: true, slug: true } },
+              attributes: true,
               images: { take: 1, orderBy: { position: "asc" } },
             },
           },
@@ -1363,18 +1364,22 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
       
       await assertStoreAccess(request.user!, inv.variant.product.storeId);
 
-      if (quantity < inv.reserved) {
-        return sendError(
-          reply,
-          `Cannot reduce physical stock to ${quantity} because ${inv.reserved} units are currently reserved in active customer carts`,
-          400
-        );
-      }
+      const shouldReleaseReservations = quantity < inv.reserved;
 
       const updated = await prisma.$transaction(async (tx) => {
+        if (shouldReleaseReservations) {
+          await tx.inventoryReservation.updateMany({
+            where: { variantId, status: "ACTIVE" },
+            data: { status: "EXPIRED" },
+          });
+        }
+
         const result = await tx.inventory.update({
           where: { variantId },
-          data: { quantity },
+          data: {
+            quantity,
+            ...(shouldReleaseReservations ? { reserved: 0 } : {}),
+          },
         });
 
         await tx.inventoryLog.create({
@@ -1385,7 +1390,11 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
             reservedAfter: result.reserved,
             type: (type as any) ?? "MANUAL",
             performedBy: request.user!.userId,
-            note: note ?? `Stock adjusted from ${inv.quantity} to ${quantity}`,
+            note:
+              note ??
+              (shouldReleaseReservations
+                ? `Stock adjusted from ${inv.quantity} to ${quantity} (released ${inv.reserved} cart holds)`
+                : `Stock adjusted from ${inv.quantity} to ${quantity}`),
           },
         });
 
@@ -1418,7 +1427,186 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
         entityName: `Stock: ${inv.quantity} → ${quantity}`,
       });
 
+      await productService.invalidateProductCache(
+        { id: inv.variant.product.id, slug: inv.variant.product.slug, storeId: inv.variant.product.storeId },
+        fastify.redis
+      );
+
       return sendSuccess(reply, updated);
+    } catch (err: unknown) {
+      return handleRouteError(reply, err);
+    }
+  });
+
+  fastify.get("/inventory/products", async (request, reply) => {
+    const query = request.query as Record<string, string>;
+    const { skip, take } = parsePagination(query.skip, query.take, 100, query.page);
+    const allowedStoreIds = await getManagerStoreIds(request.user!.userId, request.user!.role);
+
+    const baseWhere: any = {
+      deletedAt: null,
+      ...(allowedStoreIds && { storeId: { in: allowedStoreIds } }),
+    };
+
+    const where: any = { ...baseWhere };
+    if (query.search) {
+      where.OR = [
+        { name: { contains: query.search, mode: "insensitive" } },
+        { slug: { contains: query.search, mode: "insensitive" } },
+        {
+          variants: {
+            some: {
+              deletedAt: null,
+              sku: { contains: query.search, mode: "insensitive" },
+            },
+          },
+        },
+      ];
+    }
+
+    if (query.status === "out") {
+      where.variants = {
+        some: { deletedAt: null },
+        every: {
+          OR: [{ deletedAt: { not: null } }, { inventory: { quantity: 0 } }],
+        },
+      };
+    } else if (query.status === "low") {
+      where.variants = {
+        some: {
+          deletedAt: null,
+          inventory: { quantity: { gt: 0, lte: 10 } },
+        },
+      };
+    }
+
+    const baseVariantWhere = {
+      deletedAt: null,
+      product: baseWhere,
+    };
+
+    const [products, total, totalProducts, totalVariants, lowStockCount, outOfStockCount] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
+        include: {
+          store: { select: { id: true, name: true, slug: true } },
+          variants: {
+            where: { deletedAt: null },
+            orderBy: { price: "asc" },
+            include: {
+              attributes: true,
+              images: { take: 1, orderBy: { position: "asc" } },
+              inventory: true,
+            },
+          },
+        },
+      }),
+      prisma.product.count({ where }),
+      prisma.product.count({ where: baseWhere }),
+      prisma.inventory.count({ where: { variant: baseVariantWhere } }),
+      prisma.inventory.count({ where: { quantity: { gt: 0, lte: 10 }, variant: baseVariantWhere } }),
+      prisma.inventory.count({ where: { quantity: 0, variant: baseVariantWhere } }),
+    ]);
+
+    const safeLimit = Math.max(1, take);
+    const currentPage = Math.floor(skip / safeLimit) + 1;
+    const totalPages = Math.ceil(total / safeLimit) || 1;
+
+    return reply.status(200).send({
+      success: true,
+      data: products,
+      meta: {
+        page: currentPage,
+        limit: safeLimit,
+        total,
+        totalPages,
+        totalProducts,
+        totalVariants,
+        lowStockCount,
+        outOfStockCount,
+      },
+    });
+  });
+
+  fastify.patch("/inventory/product/:productId/zero", async (request, reply) => {
+    const { productId } = request.params as { productId: string };
+    const { note } = (request.body as { note?: string }) || {};
+
+    try {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        include: {
+          variants: {
+            where: { deletedAt: null },
+            include: { inventory: true },
+          },
+        },
+      });
+      if (!product || product.deletedAt) {
+        return sendError(reply, "Product not found", 404);
+      }
+
+      await assertStoreAccess(request.user!, product.storeId);
+
+      const variantsWithInv = product.variants.filter((v) => v.inventory);
+      const variantIds = variantsWithInv.map((v) => v.id);
+
+      if (variantIds.length === 0) {
+        return sendSuccess(reply, { updatedCount: 0, productId });
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.inventoryReservation.updateMany({
+          where: { variantId: { in: variantIds }, status: "ACTIVE" },
+          data: { status: "EXPIRED" },
+        });
+
+        await tx.inventory.updateMany({
+          where: { variantId: { in: variantIds } },
+          data: { quantity: 0, reserved: 0 },
+        });
+
+        const logsToCreate = variantsWithInv
+          .filter((v) => (v.inventory?.quantity ?? 0) !== 0 || (v.inventory?.reserved ?? 0) !== 0)
+          .map((v) => ({
+            variantId: v.id,
+            quantity: -(v.inventory?.quantity ?? 0),
+            balanceAfter: 0,
+            reservedAfter: 0,
+            type: "MANUAL" as const,
+            performedBy: request.user!.userId,
+            note: note ?? `Bulk set all variants to 0 (was qty=${v.inventory?.quantity ?? 0}, reserved=${v.inventory?.reserved ?? 0})`,
+          }));
+
+        if (logsToCreate.length > 0) {
+          await tx.inventoryLog.createMany({ data: logsToCreate });
+
+          await createStaffNotification(tx, {
+            storeIds: [product.storeId],
+            title: "Out of Stock Alert",
+            body: `All variants for "${product.name}" were set to 0 stock by admin.`,
+            url: `/admin/inventory?search=${encodeURIComponent(product.name)}`,
+          });
+        }
+      });
+
+      await auditLogService.logAction({
+        adminId: request.user!.userId,
+        action: "UPDATE",
+        entity: "INVENTORY",
+        entityId: productId,
+        entityName: `Bulk set all variants to 0: ${product.name}`,
+      });
+
+      await productService.invalidateProductCache(
+        { id: product.id, slug: product.slug, storeId: product.storeId },
+        fastify.redis
+      );
+
+      return sendSuccess(reply, { updatedCount: variantIds.length, productId });
     } catch (err: unknown) {
       return handleRouteError(reply, err);
     }

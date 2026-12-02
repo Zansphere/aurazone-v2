@@ -176,24 +176,12 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleBuyNow = async () => {
+  const handleBuyNow = () => {
     if (!variant || !product || isBuyingNow) return;
     setIsBuyingNow(true);
-    try {
-      const images = variant?.images ?? [];
-      const price = Number(variant?.price ?? 0);
-      const preview = {
-        productName: product.name,
-        productSlug: product.slug,
-        variantName: variant.attributes?.map((a: any) => a.value).join(" / ") || variant.sku,
-        imageUrl: images[0]?.url,
-        price,
-      };
-      await addToCart(variant.id, quantity, preview, false);
-      router.push("/checkout");
-    } catch {
-      setIsBuyingNow(false);
-    }
+    router.push(
+      `/checkout?buyNow=${encodeURIComponent(variant.id)}&slug=${encodeURIComponent(product.slug)}&qty=${quantity}`
+    );
   };
 
   const handleCopyLink = () => {
@@ -231,9 +219,11 @@ export default function ProductDetailPage() {
   const images = variant?.images ?? [];
   const price = Number(variant?.price ?? 0);
   const comparePrice = variant?.compareAtPrice ? Number(variant.compareAtPrice) : null;
-  const discount = comparePrice ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
+  const discount = comparePrice && comparePrice > price ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
   const isAvailable = (product as any)?.isActive !== false && variant && (variant as any).isAvailable !== false && !(variant as any).deletedAt;
-  const stock = isAvailable ? (variant?.inventory?.quantity ?? 10) : 0;
+  const stock = isAvailable
+    ? Math.max(0, (variant?.inventory?.quantity ?? 0) - ((variant?.inventory as { reserved?: number } | undefined)?.reserved ?? 0))
+    : 0;
   const attributes = variant?.attributes ?? [];
   const avgRating =
     reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
@@ -590,62 +580,27 @@ export default function ProductDetailPage() {
                       </div>
 
                       <div className="shrink-0 flex items-center gap-2">
-                        {isThisApplied ? (
-                          <div className="flex items-center gap-2">
-                            {meetsMinOrder ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                                <Check size={13} strokeWidth={3} /> Applied
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                                Min. ₹{minOrder.toLocaleString()} Required
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => removeCoupon()}
-                              className="text-xs font-semibold text-rose-600 hover:text-rose-800 underline transition-colors"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!meetsMinOrder || applyingCode === c.code}
-                            onClick={async () => {
-                              if (!meetsMinOrder) return;
-                              setCouponApplyError("");
-                              setApplyingCode(c.code);
-                              try {
-                                await applyCoupon(c.code, currentItemTotal, [
-                                  {
-                                    productId: product.id,
-                                    variantId: variant?.id,
-                                    price,
-                                    quantity,
-                                  },
-                                ]);
-                              } catch (e: any) {
-                                setCouponApplyError(e.message || "Failed to apply coupon");
-                              } finally {
-                                setApplyingCode(null);
-                              }
-                            }}
-                            title={!meetsMinOrder ? `Requires minimum purchase of ₹${minOrder.toLocaleString()}` : "Apply coupon"}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
-                              !meetsMinOrder
-                                ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                                : "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] active:scale-95"
-                            } disabled:opacity-60`}
-                          >
-                            {!meetsMinOrder
-                              ? `Min. ₹${minOrder.toLocaleString()}`
-                              : applyingCode === c.code
-                              ? "Applying..."
-                              : "Apply Coupon"}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof navigator !== "undefined" && navigator.clipboard) {
+                              navigator.clipboard.writeText(c.code);
+                            }
+                            setApplyingCode(c.code);
+                            setTimeout(() => setApplyingCode((prev) => (prev === c.code ? null : prev)), 2000);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 transition-colors"
+                        >
+                          {applyingCode === c.code ? (
+                            <>
+                              <Check size={12} className="text-emerald-600" /> Copied (Use at Checkout)
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} /> Copy Code
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
                   );

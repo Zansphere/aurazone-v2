@@ -19,7 +19,7 @@ interface ProductCardProps {
       price: number;
       compareAtPrice?: number | null;
       images?: Array<{ url: string }>;
-      inventory?: { quantity: number };
+      inventory?: { quantity: number; reserved?: number };
       attributes?: Array<{ key: string; value: string }>;
     }>;
   };
@@ -37,8 +37,10 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
   const price = Number(variant?.price ?? 0);
   const comparePrice = variant?.compareAtPrice ? Number(variant.compareAtPrice) : null;
   const imageUrl = variant?.images?.[0]?.url;
-  const discount = comparePrice ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
-  const stock = isAvailable ? (variant?.inventory?.quantity ?? 10) : 0;
+  const discount = comparePrice && comparePrice > price ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
+  const stock = isAvailable
+    ? Math.max(0, (variant?.inventory?.quantity ?? 0) - (variant?.inventory?.reserved ?? 0))
+    : 0;
 
   const isWishlisted = useWishlistStore((s) => (product.id ? s.hasItem(product.id) : false));
   const toggleWishlist = useWishlistStore((s) => s.toggle);
@@ -223,8 +225,8 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
             </button>
           </div>
 
-          {/* Quick Add To Cart Button bar on bottom hover */}
-          <div className="absolute inset-x-2 bottom-2 translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+          {/* Quick Add To Cart Button bar: visible on mobile, hover-reveal on desktop */}
+          <div className="absolute inset-x-2 bottom-2 translate-y-0 opacity-100 md:translate-y-3 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-300">
             <button
               onClick={handleQuickAdd}
               disabled={stock === 0 || isAdding}

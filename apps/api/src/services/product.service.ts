@@ -210,7 +210,16 @@ export async function getProductBySlug(slug: string, redis?: Redis | null) {
     try {
       const cached = await redis.get(cacheKey);
       if (cached) {
-        return JSON.parse(cached);
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed.applicableCoupons)) {
+          const nowMs = Date.now();
+          parsed.applicableCoupons = parsed.applicableCoupons.filter((c: any) => {
+            if (c.endDate && new Date(c.endDate).getTime() < nowMs) return false;
+            if (c.usageLimit !== null && c.usageLimit !== undefined && c.usedCount >= c.usageLimit) return false;
+            return true;
+          });
+        }
+        return parsed;
       }
     } catch {
       // Fallback to database
@@ -267,11 +276,16 @@ export async function getProductBySlug(slug: string, redis?: Redis | null) {
         minOrderValue: true,
         maxDiscount: true,
         endDate: true,
+        usageLimit: true,
+        usedCount: true,
         isProductSpecific: true,
         bannerText: true,
       },
       orderBy: { discountValue: "desc" },
     });
+    applicableCoupons = applicableCoupons.filter(
+      (c) => c.usageLimit === null || c.usageLimit === undefined || c.usedCount < c.usageLimit
+    );
   } catch (couponErr) {
     console.warn("[ProductService] Non-critical error fetching applicable coupons:", couponErr);
   }
@@ -345,7 +359,7 @@ export async function invalidateProductCache(
     if (product.id) keysToDelete.push(`product:id:${product.id}`);
     if (product.slug) keysToDelete.push(`product:slug:${product.slug}`);
 
-    // Invalidate list queries via bounded SCAN (max 2 iterations to conserve Upstash command quotas)
+    // Invalidate list queries via bounded SCAN
     let cursor = "0";
     let iterations = 0;
     do {
@@ -355,7 +369,7 @@ export async function invalidateProductCache(
         keysToDelete.push(...keys);
       }
       iterations++;
-    } while (cursor !== "0" && iterations < 2);
+    } while (cursor !== "0" && iterations < 20);
 
     // Also clear search query cache (bounded SCAN)
     cursor = "0";
@@ -367,7 +381,7 @@ export async function invalidateProductCache(
         keysToDelete.push(...keys);
       }
       iterations++;
-    } while (cursor !== "0" && iterations < 2);
+    } while (cursor !== "0" && iterations < 20);
 
     if (keysToDelete.length > 0) {
       await redis.del(...keysToDelete);
@@ -753,10 +767,15 @@ export async function deleteProduct(id: string, adminId?: string, redis?: Redis 
 
   // Atomically soft-delete product, variants, release reservations, and purge from active carts
   await prisma.$transaction(async (tx) => {
-    // 1. Soft delete product
+    // 1. Soft delete product and free slug for future reuse
     await tx.product.update({
       where: { id },
-      data: { deletedAt: now, deletedBy: adminId ?? null, isActive: false },
+      data: {
+        deletedAt: now,
+        deletedBy: adminId ?? null,
+        isActive: false,
+        slug: `${product.slug}--deleted-${now.getTime()}`,
+      },
     });
 
     // 2. Soft delete and disable all product variants

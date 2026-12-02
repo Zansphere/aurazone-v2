@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
+          <img src="/aurazone-logo.svg" alt="AuraZone" className="h-12 w-12 mx-auto mb-2 object-contain" />
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)] font-[var(--font-heading)]">
             AuraZone
           </h1>
@@ -73,9 +75,8 @@ export default function LoginPage() {
             </div>
             <div>
               <label htmlFor="password" className="form-label">Password</label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="form-input"

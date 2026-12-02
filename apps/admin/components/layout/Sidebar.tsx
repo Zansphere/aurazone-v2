@@ -75,11 +75,14 @@ export function Sidebar() {
       >
         {/* Logo & Mobile Close */}
         <div className="flex h-14 items-center justify-between border-b border-[var(--color-border)] px-4">
-          {!collapsed && (
-            <span className="text-base font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">
-              AuraZone
-            </span>
-          )}
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/aurazone-logo.svg" alt="AuraZone" className="h-7 w-7 object-contain shrink-0" />
+            {!collapsed && (
+              <span className="text-base font-bold font-[var(--font-heading)] text-[var(--color-text-primary)] truncate">
+                AuraZone
+              </span>
+            )}
+          </div>
           <button 
             onClick={() => setMobileSidebarOpen(false)}
             className="md:hidden text-[var(--color-text-secondary)]"

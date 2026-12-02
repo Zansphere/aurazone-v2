@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import {
-  Settings, User, Bell, Shield, Palette, Save, Check,
-  LogOut, Monitor, Moon, Sun, Key, Trash2, Smartphone,
+  Settings, User, Bell, Shield, Save, Check,
+  LogOut, Key, Trash2, Smartphone,
 } from "lucide-react";
 
-type SettingsTab = "profile" | "security" | "notifications" | "appearance";
+type SettingsTab = "profile" | "security" | "notifications";
 
 interface AdminProfile {
   id: string;
@@ -43,7 +44,6 @@ export default function SettingsPage() {
     { key: "profile" as SettingsTab, label: "Profile", icon: User },
     { key: "security" as SettingsTab, label: "Security", icon: Shield },
     { key: "notifications" as SettingsTab, label: "Notifications", icon: Bell },
-    { key: "appearance" as SettingsTab, label: "Appearance", icon: Palette },
   ];
 
   return (
@@ -75,7 +75,6 @@ export default function SettingsPage() {
         {tab === "profile" && <ProfileTab />}
         {tab === "security" && <SecurityTab />}
         {tab === "notifications" && <NotificationsTab />}
-        {tab === "appearance" && <AppearanceTab />}
       </div>
     </div>
   );
@@ -232,18 +231,18 @@ function SecurityTab() {
         <form onSubmit={handlePasswordSubmit} className="space-y-3">
           <div>
             <label className="form-label">Current Password</label>
-            <input type="password" className="form-input" required value={pwForm.currentPassword}
+            <PasswordInput className="form-input" required value={pwForm.currentPassword}
               onChange={(e) => setPwForm(f => ({ ...f, currentPassword: e.target.value }))} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="form-label">New Password</label>
-              <input type="password" className="form-input" required minLength={8} value={pwForm.newPassword}
+              <PasswordInput className="form-input" required minLength={8} value={pwForm.newPassword}
                 onChange={(e) => setPwForm(f => ({ ...f, newPassword: e.target.value }))} />
             </div>
             <div>
               <label className="form-label">Confirm Password</label>
-              <input type="password" className="form-input" required value={pwForm.confirmPassword}
+              <PasswordInput className="form-input" required value={pwForm.confirmPassword}
                 onChange={(e) => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))} />
               {pwForm.confirmPassword && pwForm.newPassword !== pwForm.confirmPassword && (
                 <p className="text-[10px] text-[var(--color-danger)] mt-0.5">Passwords don't match</p>
@@ -345,81 +344,6 @@ function NotificationsTab() {
           </button>
         </div>
       ))}
-    </div>
-  );
-}
-
-// ─── Appearance Tab ─────────────────────────────────────────────────────────
-function AppearanceTab() {
-  const [theme, setTheme] = useState<string>("system");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("aurazone-admin-theme") ?? "system";
-    setTheme(saved);
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = () => {
-      const current = localStorage.getItem("aurazone-admin-theme") ?? "system";
-      if (current === "system") {
-        document.documentElement.classList.toggle("dark", mediaQuery.matches);
-      }
-    };
-
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
-
-  const applyTheme = (t: string) => {
-    setTheme(t);
-    localStorage.setItem("aurazone-admin-theme", t);
-
-    const root = document.documentElement;
-    if (t === "dark") {
-      root.classList.add("dark");
-    } else if (t === "light") {
-      root.classList.remove("dark");
-    } else {
-      // System preference
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.classList.toggle("dark", isDark);
-    }
-  };
-
-  const themes = [
-    { key: "light", label: "Light", icon: Sun, desc: "Classic light theme" },
-    { key: "dark", label: "Dark", icon: Moon, desc: "Easy on the eyes" },
-    { key: "system", label: "System", icon: Monitor, desc: "Follows OS preference" },
-  ];
-
-  return (
-    <div className="card p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wide">Theme</p>
-          <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">Customize the visual appearance of the admin panel</p>
-        </div>
-        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--color-bg-muted)] text-[var(--color-text-secondary)] capitalize">
-          Current: {theme}
-        </span>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {themes.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => applyTheme(t.key)}
-            className={`rounded-xl border-2 p-4 text-center transition-all hover:shadow-md cursor-pointer ${
-              theme === t.key
-                ? "border-[var(--color-accent)] bg-[var(--color-accent-light)]"
-                : "border-[var(--color-border)] hover:border-[var(--color-text-tertiary)] bg-[var(--color-bg-surface)]"
-            }`}
-          >
-            <t.icon size={24} className={`mx-auto mb-2 ${theme === t.key ? "text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)]"}`} />
-            <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t.label}</p>
-            <p className="text-[11px] text-[var(--color-text-tertiary)] mt-0.5">{t.desc}</p>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

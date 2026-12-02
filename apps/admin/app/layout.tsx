@@ -5,13 +5,17 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { template: "%s | AuraZone Admin", default: "AuraZone Admin" },
   description: "AuraZone V2 — Multi-store administration panel",
+  icons: {
+    icon: "/aurazone-logo.svg",
+    apple: "/aurazone-logo.svg",
+  },
   robots: "noindex, nofollow",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1F2937",
+  themeColor: "#F8F8F7",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -23,13 +27,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `
               (function() {
                 try {
-                  var theme = localStorage.getItem('aurazone-admin-theme') || 'system';
-                  var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                  if (isDark) {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
+                  document.documentElement.classList.remove('dark');
+                  localStorage.removeItem('aurazone-admin-theme');
                 } catch(e) {}
               })();
             `,

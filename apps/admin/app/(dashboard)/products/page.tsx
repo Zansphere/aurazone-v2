@@ -45,7 +45,7 @@ export default function ProductsPage() {
     queryFn: () => api.get<Store[]>("/admin/stores"),
   });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin", "products", search, storeFilter, page],
     queryFn: () =>
       api.get<Product[]>(
@@ -265,7 +265,24 @@ export default function ProductsPage() {
           </tbody>
         </table>
 
-        {!isLoading && products.length === 0 && (
+        {!isLoading && isError && (
+          <div className="p-12 text-center space-y-3">
+            <Package size={40} className="mx-auto text-[var(--color-danger)] mb-1" />
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Failed to load products</h3>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              {(error as Error)?.message || "Could not reach the server. Please check your connection."}
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="btn-primary text-xs px-4 py-2"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !isError && products.length === 0 && (
           <div className="p-12 text-center">
             <Package size={40} className="mx-auto text-[var(--color-text-tertiary)] mb-3" />
             <h3 className="text-sm font-medium text-[var(--color-text-primary)]">No products yet</h3>

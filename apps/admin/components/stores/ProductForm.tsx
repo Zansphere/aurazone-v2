@@ -294,6 +294,10 @@ export default function ProductForm({
         setValidationError(`Price for Variant #${i + 1} must be greater than 0.`);
         return;
       }
+      if (v.compareAtPrice && parseFloat(v.compareAtPrice) <= parseFloat(v.price)) {
+        setValidationError(`Compare At price for Variant #${i + 1} must be greater than the selling price.`);
+        return;
+      }
       const q = parseInt(v.quantity, 10);
       if (isNaN(q) || q < 1) {
         setValidationError(`Stock quantity for Variant #${i + 1} must be at least 1.`);

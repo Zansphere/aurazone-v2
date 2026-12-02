@@ -595,6 +595,7 @@ model Order {
   couponId          String?        @map("coupon_id")
   coupon            Coupon?        @relation(fields: [couponId], references: [id], onDelete: SetNull)
   discountAmount    Decimal        @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  deliveryFee       Decimal        @default(0) @map("delivery_fee") @db.Decimal(10, 2)
   notes             String?
   deletedAt         DateTime?      @map("deleted_at")
   deleteReason      String?        @map("delete_reason")

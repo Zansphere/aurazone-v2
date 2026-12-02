@@ -43,7 +43,7 @@ export const addressSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+?[1-9]\d{9,14}$/, "Please enter a valid 10-digit mobile number")
+    .regex(/^(?:\+91[\-\s]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/, "Please enter a valid 10-digit mobile number")
     .max(15, "Phone number cannot exceed 15 digits"),
   addressLine1: z
     .string()
@@ -67,7 +67,8 @@ export const addressSchema = z.object({
     .string()
     .trim()
     .min(2, "State must be at least 2 characters")
-    .max(50, "State cannot exceed 50 characters"),
+    .max(50, "State cannot exceed 50 characters")
+    .regex(/^[a-zA-Z\s.-]+$/, "State should contain letters only"),
   postalCode: z
     .string()
     .trim()
@@ -103,7 +104,11 @@ export const categorySchema = z.object({
     .string()
     .min(2)
     .regex(/^[a-z0-9-]+$/, "Slug must be lowercase with hyphens"),
-  name: z.string().min(1),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Category name is required")
+    .max(80, "Category name cannot exceed 80 characters"),
   description: z.string().optional(),
   imageUrl: z.string().url().optional().or(z.literal("")),
   isActive: z.boolean().default(true),
@@ -152,7 +157,10 @@ export const productVariantSchema = z.object({
   attributes: z.array(productVariantAttributeSchema).default([]),
   quantity: z.number({ required_error: "Stock quantity is required" }).int("Stock quantity must be an integer").min(1, "Stock quantity must be at least 1").default(1),
   images: z.array(z.any()).optional(),
-});
+}).refine(
+  (v) => v.compareAtPrice === undefined || v.compareAtPrice === null || v.compareAtPrice > v.price,
+  { message: "Compare at price must be greater than selling price", path: ["compareAtPrice"] }
+);
 
 export const productSchema = z.object({
   storeId: z.string({ required_error: "Store is required" }).uuid("Invalid store ID"),

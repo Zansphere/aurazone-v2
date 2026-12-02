@@ -1,13 +1,19 @@
 {
-  "extends": "@aurazone/typescript-config/node.json",
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "target": "ES2022",
+    "lib": ["ES2022"],
     "rootDir": ".",
     "paths": {
       "@/*": ["./src/*"]
     },
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
     "noEmit": true
   },
   "include": ["src", "tests", "playwright.config.ts"],

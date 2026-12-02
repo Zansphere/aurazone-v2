@@ -18,11 +18,18 @@ export async function autoRollbackTestData() {
 
   let prisma: any;
   try {
-    const db = await import("@aurazone/database");
+    const dbPkg = "@aurazone/database";
+    const db = await import(dbPkg);
     prisma = db.prisma;
   } catch {
-    const db = await import("../../../../packages/database/dist/index.js");
-    prisma = db.prisma;
+    try {
+      const dbPath = "../../../../packages/database/dist/index.js";
+      const db = await import(dbPath);
+      prisma = db.prisma;
+    } catch {
+      console.warn("[Auto-Rollback] @aurazone/database not available in standalone mode; skipping DB rollback.");
+      return;
+    }
   }
 
   try {
@@ -135,7 +142,7 @@ export async function autoRollbackTestData() {
   } catch (err) {
     console.warn("[Auto-Rollback] Cleanup encountered error (non-fatal):", err);
   } finally {
-    await prisma.$disconnect();
+    await prisma?.$disconnect();
   }
 }
 

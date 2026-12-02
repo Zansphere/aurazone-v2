@@ -23,15 +23,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aurazone/utils": "workspace:*",
-    "@aurazone/validators": "workspace:*",
     "@faker-js/faker": "^9.0.3",
     "dotenv": "^16.4.5",
     "jsonwebtoken": "^9.0.2",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@aurazone/typescript-config": "workspace:*",
     "@playwright/test": "^1.48.2",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/newman": "^5.3.6",

@@ -35,6 +35,9 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @aurazone/database db:generate
 
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/*" build
+
       - name: Typecheck
         run: pnpm check-types
 

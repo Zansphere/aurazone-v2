@@ -1,0 +1,35 @@
+name: Deploy Production (master - Disabled until AWS EC2 target verified)
+
+# Disabled automatic push trigger until AWS EC2 host, SSH key, and PROD_APP_DIR are configured.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: prod-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-prod:
+    name: Deploy to AWS EC2 Production
+    # Remove `if: false` once AWS_EC2_HOST, AWS_EC2_USER, AWS_EC2_SSH_KEY, and PROD_APP_DIR are verified.
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy master branch to AWS EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AWS_EC2_HOST }}
+          username: ${{ secrets.AWS_EC2_USER }}
+          key: ${{ secrets.AWS_EC2_SSH_KEY }}
+          port: ${{ vars.AWS_EC2_PORT || '22' }}
+          script: |
+            set -e
+            cd "${{ vars.PROD_APP_DIR }}"
+            git fetch origin master
+            git checkout master
+            git reset --hard origin/master
+            pnpm install --frozen-lockfile
+            pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:generate
+            pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:migrate
+            pnpm exec dotenv -e .env -- pnpm build
+            pm2 startOrReload ecosystem.config.js --update-env

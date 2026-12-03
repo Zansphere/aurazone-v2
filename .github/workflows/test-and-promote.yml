@@ -1,0 +1,163 @@
+name: Test Deploy, Automation & Promote to Master
+
+on:
+  push:
+    branches:
+      - test
+  workflow_dispatch:
+
+concurrency:
+  group: test-pipeline
+  cancel-in-progress: false
+
+jobs:
+  basic-checks:
+    name: Basic Checks (Lint & Typecheck)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @aurazone/database db:generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm check-types
+
+  deploy-test:
+    name: Deploy to test.aurazone.shop
+    needs: basic-checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy test branch to Hostinger VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          script: |
+            set -e
+            cd "${{ vars.TEST_APP_DIR || '/var/www/aurazone-test' }}"
+            git fetch origin test
+            git checkout test
+            git reset --hard origin/test
+            pnpm install --frozen-lockfile
+            pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:generate
+            pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:migrate
+            pnpm exec dotenv -e .env -- pnpm build
+            pm2 startOrReload ecosystem.config.js --update-env
+
+      - name: Wait for test.aurazone.shop health
+        run: |
+          URL="${{ vars.TEST_HEALTH_URL || 'https://test.aurazone.shop' }}"
+          for i in $(seq 1 24); do
+            if curl -fsS -o /dev/null "$URL"; then
+              echo "Test site is healthy at $URL"
+              exit 0
+            fi
+            echo "Waiting for $URL ($i/24)..."
+            sleep 5
+          done
+          echo "Health check failed for $URL"
+          exit 1
+
+  automation-tests:
+    name: Run Automation Suite (automation branch)
+    needs: deploy-test
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      TEST_ENV: ci
+      TEST_WEB_URL: ${{ vars.TEST_WEB_URL || 'https://test.aurazone.shop' }}
+      TEST_API_URL: ${{ vars.TEST_API_URL || 'https://test.api.aurazone.shop/api/v1' }}
+      TEST_ADMIN_URL: ${{ vars.TEST_ADMIN_URL || 'https://test.admin.aurazone.shop' }}
+      JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
+    steps:
+      - name: Checkout automation branch
+        uses: actions/checkout@v4
+        with:
+          ref: automation
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install automation dependencies
+        working-directory: apps/automation
+        run: pnpm install
+
+      - name: Install Playwright Chromium
+        working-directory: apps/automation
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run API automation tests
+        working-directory: apps/automation
+        run: pnpm test:api
+
+      - name: Run Web E2E automation tests
+        working-directory: apps/automation
+        run: pnpm test:web
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-reports-${{ github.run_number }}
+          path: |
+            apps/automation/playwright-report
+            apps/automation/allure-results
+            apps/automation/reports
+          if-no-files-found: ignore
+
+  promote-to-master:
+    name: Open PR test -> master
+    needs: automation-tests
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create or update PR from test to master
+        env:
+          GH_TOKEN: ${{ secrets.PROMOTE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh pr list --base master --head test --state open --json number --jq '.[0].number' | grep -q '[0-9]'; then
+            gh pr create \
+              --base master \
+              --head test \
+              --title "Promote test to master (automation passed)" \
+              --body "Automated promotion PR created after all checks and automation tests passed on \`test.aurazone.shop\` (Run #${{ github.run_number }})."
+          else
+            echo "Open PR from test -> master already exists."
+          fi
+

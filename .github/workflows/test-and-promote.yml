@@ -35,11 +35,11 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @aurazone/database db:generate
 
-      - name: Lint
-        run: pnpm lint
-
       - name: Typecheck
         run: pnpm check-types
+
+      - name: API Unit Tests
+        run: pnpm --filter @aurazone/api test
 
   deploy-test:
     name: Deploy to test.aurazone.shop

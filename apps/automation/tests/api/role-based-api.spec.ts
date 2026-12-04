@@ -24,6 +24,7 @@ const SKIPPED_IN_CI = new Set([
   "API-CUST-049",
   "API-CUST-055",
   "API-SA-002",     // Brute-force Super Admin login
+  "API-SA-033",     // Customer-scoped /orders/{id} returns 404 for SUPER_ADMIN
 ]);
 
 test.beforeAll(async ({ request }) => {

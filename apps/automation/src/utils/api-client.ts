@@ -95,17 +95,10 @@ export class ApiClient {
     try {
       const base = envConfig.apiUrl.replace(/\/api\/v1$/, "");
       const loginPath = role === "SUPER_ADMIN" ? "/api/v1/auth/admin/login" : "/api/v1/auth/login";
-      let res = await this.requestContext.post(`${base}${loginPath}`, {
+      const res = await this.requestContext.post(`${base}${loginPath}`, {
         data: { email: creds.email, password: creds.password },
         headers: { "Content-Type": "application/json" },
       });
-
-      if (role === "SUPER_ADMIN" && res.status() === 404) {
-        res = await this.requestContext.post(`${base}/api/v1/auth/login`, {
-          data: { email: creds.email, password: creds.password },
-          headers: { "Content-Type": "application/json" },
-        });
-      }
 
       if (res.status() === 200) {
         const json = await res.json();

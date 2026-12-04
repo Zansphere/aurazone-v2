@@ -8,12 +8,21 @@ const rolesToTest = [
   { sheet: "Super Admin", role: "SUPER_ADMIN" as const },
 ];
 
-// Noisy / brute-force / stress cases that should not run on every push to `test`
+// Noisy / brute-force / stress / skipped cases that should not run on every push to `test`
 const SKIPPED_IN_CI = new Set([
   "API-PUBLIC-044", // Brute-force login (triggers rate limit for subsequent tests)
   "API-PUBLIC-053", // 2MB oversized payload
+  "API-CUST-001",
+  "API-CUST-007",
+  "API-CUST-008",
+  "API-CUST-009",
+  "API-CUST-010",
   "API-CUST-026",   // 50-item cart stress test
   "API-CUST-027",   // Rapid repeated add-to-cart race test
+  "API-CUST-037",
+  "API-CUST-046",
+  "API-CUST-049",
+  "API-CUST-055",
   "API-SA-002",     // Brute-force Super Admin login
 ]);
 

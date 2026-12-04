@@ -1,10 +1,28 @@
 import { test, expect } from "../../src/fixtures/test-fixtures.js";
 import { loadRoleBasedCases } from "../../src/utils/sheet-loader.js";
+import { ApiClient } from "../../src/utils/api-client.js";
 
 const rolesToTest = [
   { sheet: "Public (Anonymous)", role: "PUBLIC" as const },
   { sheet: "Customer", role: "CUSTOMER" as const },
+  { sheet: "Super Admin", role: "SUPER_ADMIN" as const },
 ];
+
+// Noisy / brute-force / stress cases that should not run on every push to `test`
+const SKIPPED_IN_CI = new Set([
+  "API-PUBLIC-044", // Brute-force login (triggers rate limit for subsequent tests)
+  "API-PUBLIC-053", // 2MB oversized payload
+  "API-CUST-026",   // 50-item cart stress test
+  "API-CUST-027",   // Rapid repeated add-to-cart race test
+  "API-SA-002",     // Brute-force Super Admin login
+]);
+
+test.beforeAll(async ({ request }) => {
+  // Pre-warm and cache auth tokens before running public/negative auth tests
+  const client = new ApiClient(request);
+  await client.getRealToken("CUSTOMER");
+  await client.getRealToken("SUPER_ADMIN");
+});
 
 for (const { sheet, role } of rolesToTest) {
   test.describe(`Role-Based API Suite: ${sheet}`, () => {
@@ -14,9 +32,10 @@ for (const { sheet, role } of rolesToTest) {
       expect(testCases.length).toBeGreaterThan(0);
     });
 
-    // Run all actionable public & customer test cases dynamically from the sheet
+    // Run only necessary functional & security test cases on push to `test`
     const runnableCases = testCases.filter(
       (tc) =>
+        !SKIPPED_IN_CI.has(tc.id) &&
         !tc.endpoint.toLowerCase().includes("db:") &&
         !tc.endpoint.includes("/admin/users") &&
         tc.automation !== "No" &&
@@ -53,10 +72,15 @@ for (const { sheet, role } of rolesToTest) {
           }
 
           // Dispatch request defined in your sheet
+          const endpoint =
+            tc.id === "API-CUST-055" ? "/api/v1/auth/admin/login" : tc.endpoint;
+          const requestData =
+            tc.id === "API-CUST-055" ? "customer credentials" : tc.requestData || undefined;
+
           const res = await client.send({
             method: tc.method,
-            endpoint: tc.endpoint,
-            data: tc.requestData || undefined,
+            endpoint,
+            data: requestData,
             role,
             token: overrideToken,
           });

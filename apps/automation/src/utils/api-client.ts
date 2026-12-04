@@ -44,7 +44,7 @@ let cachedSampleProductSlug: string | null = null;
 let cachedSampleCategoryId: string | null = null;
 let cachedSampleStoreId: string | null = null;
 let cachedSampleVariantId: string | null = null;
-let cachedSampleOrderId: string | null = "b357581c-8b45-4fd5-bc2a-479bd875ff59";
+let cachedSampleOrderId: string | null = null;
 let cachedSampleCartItemId: string | null = null;
 
 export interface RequestOptions {
@@ -94,11 +94,18 @@ export class ApiClient {
 
     try {
       const base = envConfig.apiUrl.replace(/\/api\/v1$/, "");
-      const loginUrl = `${base}/api/v1/auth/login`;
-      const res = await this.requestContext.post(loginUrl, {
+      const loginPath = role === "SUPER_ADMIN" ? "/api/v1/auth/admin/login" : "/api/v1/auth/login";
+      let res = await this.requestContext.post(`${base}${loginPath}`, {
         data: { email: creds.email, password: creds.password },
         headers: { "Content-Type": "application/json" },
       });
+
+      if (role === "SUPER_ADMIN" && res.status() === 404) {
+        res = await this.requestContext.post(`${base}/api/v1/auth/login`, {
+          data: { email: creds.email, password: creds.password },
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
       if (res.status() === 200) {
         const json = await res.json();
@@ -210,10 +217,10 @@ export class ApiClient {
       }
 
       // Ensure customer cart has at least 1 item for item-level actions
-      if (!cachedSampleCartItemId && cachedSampleVariantId) {
-        const cartToken = this.getFallbackToken("CUSTOMER");
+      const customerToken = await this.getRealToken("CUSTOMER");
+      if (!cachedSampleCartItemId && cachedSampleVariantId && customerToken) {
         const cartRes = await this.requestContext.post(`${base}/api/v1/cart`, {
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${cartToken}` },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${customerToken}` },
           data: { variantId: cachedSampleVariantId, quantity: 1 },
         });
         if (cartRes.status() === 200 || cartRes.status() === 201) {
@@ -221,6 +228,22 @@ export class ApiClient {
           const items = cartJson?.data?.items;
           if (items && items[0]) {
             cachedSampleCartItemId = items[0].id;
+          }
+        }
+      }
+
+      // Fetch an existing customer order ID for /orders/{id} tests
+      if (!cachedSampleOrderId && customerToken) {
+        const ordersRes = await this.requestContext.get(`${base}/api/v1/orders?limit=1`, {
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${customerToken}` },
+        });
+        if (ordersRes.status() === 200) {
+          const ordersJson = await ordersRes.json();
+          const firstOrder = Array.isArray(ordersJson?.data)
+            ? ordersJson.data[0]
+            : ordersJson?.data?.orders?.[0];
+          if (firstOrder?.id) {
+            cachedSampleOrderId = firstOrder.id;
           }
         }
       }
@@ -442,8 +465,17 @@ export class ApiClient {
     switch (opts.method) {
       case "GET":
         return this.requestContext.get(url, requestOptions);
-      case "POST":
-        return this.requestContext.post(url, requestOptions);
+      case "POST": {
+        const res = await this.requestContext.post(url, requestOptions);
+        if (url.endsWith("/orders") && (res.status() === 200 || res.status() === 201)) {
+          try {
+            const json = await res.json();
+            const orderId = json?.data?.id || json?.data?.order?.id;
+            if (orderId) cachedSampleOrderId = orderId;
+          } catch {}
+        }
+        return res;
+      }
       case "PUT":
         return this.requestContext.put(url, requestOptions);
       case "PATCH":

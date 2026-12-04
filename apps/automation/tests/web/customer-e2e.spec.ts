@@ -4,6 +4,7 @@ import { CatalogPage } from "../../src/pages/customer/catalog.page.js";
 import { CartPage } from "../../src/pages/customer/cart.page.js";
 import { CheckoutPage } from "../../src/pages/customer/checkout.page.js";
 import { TestDataGenerator } from "../../src/utils/test-data.generator.js";
+import { envConfig } from "../../src/config/env.config.js";
 
 test.describe("Web Storefront: Customer End-to-End User Journey", () => {
   test("Customer can navigate catalog and view products", { tag: ["@web", "@smoke"] }, async ({ page }) => {
@@ -41,6 +42,12 @@ test.describe("Web Storefront: Customer End-to-End User Journey", () => {
       await checkoutPage.fillShippingAddress(testAddr);
       await checkoutPage.selectPaymentMethod("COD");
     }
+  });
+
+  test("Admin dashboard loads and renders login/auth gate", { tag: ["@web", "@smoke", "@admin"] }, async ({ page }) => {
+    const response = await page.goto(envConfig.adminWebUrl, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBeLessThan(500);
+    await expect(page.locator("body")).not.toBeEmpty();
   });
 });
 

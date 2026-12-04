@@ -8,19 +8,15 @@ test.describe("Master Suite 800: Ingestion & Smoke Verification", () => {
     expect(allCases.length).toBeGreaterThan(600);
   });
 
-  // Verify critical smoke cases like TC-AZ-001 (API base path responds)
-  const smokeCases = allCases.filter((tc) => tc.priority === "Critical" || tc.type === "Smoke").slice(0, 10);
-
-  for (const tc of smokeCases) {
+  // Run only live HTTP smoke verification (skip local/no-op sheet rows in CI)
+  const tc001 = allCases.find((tc) => tc.id === "TC-AZ-001");
+  if (tc001) {
     test(
-      `[${tc.id}] ${tc.title}`,
-      { tag: ["@suite800", `@${tc.id.toLowerCase()}`, "@smoke"] },
+      `[${tc001.id}] ${tc001.title}`,
+      { tag: ["@suite800", "@tc-az-001", "@smoke"] },
       async ({ publicApi }) => {
-        // Validate base endpoint contract defined in TC-AZ-001
-        if (tc.id === "TC-AZ-001") {
-          const res = await publicApi.get("/api/v1");
-          expect([200, 404]).toContain(res.status()); // Fastify responds
-        }
+        const res = await publicApi.get("/api/v1");
+        expect([200, 404]).toContain(res.status()); // Fastify responds
       }
     );
   }

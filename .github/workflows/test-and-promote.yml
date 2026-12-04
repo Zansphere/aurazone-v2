@@ -86,6 +86,7 @@ jobs:
     name: Run Automation Suite (automation branch)
     needs: deploy-test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       CI: "true"
       TEST_ENV: ci

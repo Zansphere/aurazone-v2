@@ -23,11 +23,13 @@ test.describe("Web Storefront: Customer End-to-End User Journey", () => {
     const checkoutPage = new CheckoutPage(page);
 
     // 0. Sign in first (checkout is gated behind AuthGate)
-    await page.goto(`${envConfig.webUrl}/login`, { waitUntil: "domcontentloaded" });
-    await page.locator('input[type="email"]').fill(process.env.TEST_E2E_EMAIL || "testuser@aurazone-test.com");
-    await page.locator('input[type="password"]').fill(process.env.TEST_E2E_PASSWORD || "TestUser@123");
-    await page.locator('button[type="submit"]').click();
-    await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 15000 });
+    await page.goto(`${envConfig.webUrl}/login`, { waitUntil: "networkidle" });
+    await page.locator('input[type="email"]').fill(envConfig.users.customer.email);
+    await page.locator('input[type="password"]').fill(envConfig.users.customer.password);
+    await Promise.all([
+      page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 15000 }),
+      page.locator('button[type="submit"]').click(),
+    ]);
 
     // 1. Visit homepage
     await homePage.navigate();

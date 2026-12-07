@@ -212,19 +212,45 @@ export async function deleteStore(id: string, adminId?: string): Promise<void> {
   if (!store) {
     throw Object.assign(new Error("Store not found"), { statusCode: 404 });
   }
+  if (store.deletedAt) {
+    throw Object.assign(new Error("Store is already deleted"), { statusCode: 400 });
+  }
 
-  // Bug 63: Atomically soft-delete and deactivate store and its associated child products
+  // Bug 63: Atomically soft-delete, free slug for future reuse, and deactivate child products & variants
   const now = new Date();
-  await prisma.$transaction([
-    prisma.store.update({
+  const deletedSuffix = `--deleted-${now.getTime()}`;
+  await prisma.$transaction(async (tx) => {
+    await tx.store.update({
       where: { id },
-      data: { deletedAt: now, deletedBy: adminId ?? null, isActive: false },
-    }),
-    prisma.product.updateMany({
+      data: {
+        deletedAt: now,
+        deletedBy: adminId ?? null,
+        isActive: false,
+        slug: `${store.slug ?? id}${deletedSuffix}`,
+      },
+    });
+
+    await tx.$executeRaw`
+      UPDATE "Product"
+      SET slug = slug || ${deletedSuffix}
+      WHERE store_id = ${id} AND deleted_at IS NULL
+    `;
+
+    await tx.product.updateMany({
       where: { storeId: id, deletedAt: null },
       data: { deletedAt: now, deletedBy: adminId ?? null, isActive: false },
-    }),
-  ]);
+    });
+
+    await tx.$executeRaw`
+      UPDATE "ProductVariant"
+      SET deleted_at = ${now},
+          deleted_by = ${adminId ?? null},
+          is_available = false,
+          sku = sku || ${deletedSuffix}
+      WHERE product_id IN (SELECT id FROM "Product" WHERE store_id = ${id})
+        AND deleted_at IS NULL
+    `;
+  });
 
   if (adminId) {
     await logAction({
@@ -247,9 +273,26 @@ export async function restoreStore(id: string, adminId?: string): Promise<Store>
     throw Object.assign(new Error("Store is not deleted"), { statusCode: 400 });
   }
 
+  const originalSlug = store.slug?.replace(/--deleted-\d+$/, "");
+  let restoredSlug = store.slug;
+
+  if (originalSlug && originalSlug !== store.slug) {
+    const slugConflict = await prisma.store.findFirst({
+      where: { slug: originalSlug, id: { not: id } },
+    });
+    if (!slugConflict) {
+      restoredSlug = originalSlug;
+    }
+  }
+
   const restored = await prisma.store.update({
     where: { id },
-    data: { deletedAt: null, deletedBy: null, isActive: true },
+    data: {
+      deletedAt: null,
+      deletedBy: null,
+      isActive: true,
+      ...(restoredSlug ? { slug: restoredSlug } : {}),
+    },
   });
 
   if (adminId) {

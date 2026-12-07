@@ -18,6 +18,7 @@ vi.mock("@aurazone/database", () => {
       }
       return Promise.all(arg);
     }),
+    $executeRaw: vi.fn().mockResolvedValue(0),
     user: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),

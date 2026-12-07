@@ -778,11 +778,21 @@ export async function deleteProduct(id: string, adminId?: string, redis?: Redis 
       },
     });
 
-    // 2. Soft delete and disable all product variants
-    await tx.productVariant.updateMany({
-      where: { productId: id },
-      data: { deletedAt: now, deletedBy: adminId ?? null, isAvailable: false },
-    });
+    // 2. Soft delete, disable, and free SKU for all active product variants
+    const deletedSuffix = `--deleted-${now.getTime()}`;
+    for (const v of product.variants) {
+      if (!v.deletedAt) {
+        await tx.productVariant.update({
+          where: { id: v.id },
+          data: {
+            deletedAt: now,
+            deletedBy: adminId ?? null,
+            isAvailable: false,
+            sku: `${v.sku}${deletedSuffix}`,
+          },
+        });
+      }
+    }
 
     // 3. Find active cart items for this product
     const activeCartItems = await tx.cartItem.findMany({
@@ -839,16 +849,59 @@ export async function deleteProduct(id: string, adminId?: string, redis?: Redis 
 }
 
 export async function restoreProduct(id: string, adminId?: string, redis?: Redis | null): Promise<Product> {
-  const product = await prisma.product.findUnique({ where: { id } });
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { variants: true },
+  });
   if (!product) throw Object.assign(new Error("Product not found"), { statusCode: 404 });
   if (!product.deletedAt) {
     throw Object.assign(new Error("Product is not deleted"), { statusCode: 400 });
   }
 
-  const restored = await prisma.product.update({
-    where: { id },
-    data: { deletedAt: null, deletedBy: null, isActive: true },
-    include: { variants: { include: { attributes: true } } },
+  const originalSlug = product.slug.replace(/--deleted-\d+$/, "");
+  let restoredSlug = product.slug;
+  if (originalSlug !== product.slug) {
+    const slugConflict = await prisma.product.findFirst({
+      where: { slug: originalSlug, id: { not: id } },
+    });
+    if (!slugConflict) {
+      restoredSlug = originalSlug;
+    }
+  }
+
+  const restored = await prisma.$transaction(async (tx) => {
+    for (const v of product.variants) {
+      const originalSku = v.sku.replace(/--deleted-\d+$/, "");
+      let restoredSku = v.sku;
+      if (originalSku !== v.sku) {
+        const skuConflict = await tx.productVariant.findFirst({
+          where: { sku: originalSku, id: { not: v.id } },
+        });
+        if (!skuConflict) {
+          restoredSku = originalSku;
+        }
+      }
+      await tx.productVariant.update({
+        where: { id: v.id },
+        data: {
+          deletedAt: null,
+          deletedBy: null,
+          isAvailable: true,
+          ...(restoredSku !== v.sku ? { sku: restoredSku } : {}),
+        },
+      });
+    }
+
+    return tx.product.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+        deletedBy: null,
+        isActive: true,
+        ...(restoredSlug !== product.slug ? { slug: restoredSlug } : {}),
+      },
+      include: { variants: { include: { attributes: true } } },
+    });
   });
 
   if (adminId) {

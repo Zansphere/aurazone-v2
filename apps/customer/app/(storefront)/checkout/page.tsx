@@ -369,7 +369,9 @@ function CheckoutContent() {
     !Object.values(addressErrors).some(Boolean)
   );
 
-  const canPlaceOrder = !hasUnavailableItems && (
+  const isEmailUnverified = Boolean(isAuthenticated && user && !user.isEmailVerified);
+
+  const canPlaceOrder = !hasUnavailableItems && !isEmailUnverified && (
     showAddressForm ? isAddressValid : !!selectedAddressId
   );
 
@@ -904,6 +906,8 @@ function CheckoutContent() {
                   ? "Processing..."
                   : hasUnavailableItems
                   ? "Update Cart to Continue"
+                  : isEmailUnverified
+                  ? "Verify Email to Place Order"
                   : `Place Order · ₹${total.toLocaleString()}`}
               </button>
             </div>

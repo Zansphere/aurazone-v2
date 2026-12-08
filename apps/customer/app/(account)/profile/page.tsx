@@ -479,7 +479,7 @@ function GuestProfileHub() {
    AUTHENTICATED PROFILE VIEW (Full profile editor for logged-in customers)
    ───────────────────────────────────────────────────────────────────────────── */
 function AuthenticatedProfileView({ user }: { user: any }) {
-  const { fetchUser, logout } = useAuthStore();
+  const { setUser, logout } = useAuthStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Profile info state
@@ -510,29 +510,65 @@ function AuthenticatedProfileView({ user }: { user: any }) {
     }
   }, [user]);
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressAvatarToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Failed to read image file"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file"));
+        img.onload = () => {
+          const maxSize = 256;
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(reader.result as string);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      setProfileError("Avatar image must be under 2MB");
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError("Avatar image must be under 5MB");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result as string;
+    setProfileError("");
+    try {
+      const base64 = await compressAvatarToDataUrl(file);
       setAvatar(base64);
-      try {
-        await api.put("/users/profile", { avatar: base64 });
-        await fetchUser();
-        setProfileSaved(true);
-        setTimeout(() => setProfileSaved(false), 2500);
-      } catch (err: any) {
-        setProfileError(err.message || "Failed to update profile picture");
-      }
-    };
-    reader.readAsDataURL(file);
+      const res = await api.put<any>("/users/profile", { avatar: base64 });
+      if (res.data) setUser(res.data);
+      setProfileSaved(true);
+      setTimeout(() => setProfileSaved(false), 2500);
+    } catch (err: any) {
+      setProfileError(err.message || "Failed to update profile picture");
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setProfileError("");
+    try {
+      const res = await api.put<any>("/users/profile", { avatar: null });
+      setAvatar("");
+      if (res.data) setUser(res.data);
+      setProfileSaved(true);
+      setTimeout(() => setProfileSaved(false), 2500);
+    } catch (err: any) {
+      setProfileError(err.message || "Failed to remove profile picture");
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -554,8 +590,8 @@ function AuthenticatedProfileView({ user }: { user: any }) {
     setSavingProfile(true);
     setProfileError("");
     try {
-      await api.put("/users/profile", { fullName: trimmedName, phone: cleanedPhone });
-      await fetchUser();
+      const res = await api.put<any>("/users/profile", { fullName: trimmedName, phone: cleanedPhone });
+      if (res.data) setUser(res.data);
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 2500);
     } catch (err: any) {
@@ -650,17 +686,37 @@ function AuthenticatedProfileView({ user }: { user: any }) {
           >
             <Camera size={14} />
           </button>
+          {avatar && (
+            <button
+              type="button"
+              onClick={handleRemoveAvatar}
+              title="Remove photo"
+              className="absolute -bottom-1 -left-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-bg-surface)] bg-red-600 text-white shadow hover:scale-105 transition-transform"
+            >
+              <Trash2 size={12} />
+            </button>
+          )}
         </div>
 
-        <div className="text-center sm:text-left min-w-0">
+        <div className="w-full text-center sm:text-left min-w-0 overflow-hidden">
           <p className="text-xl font-bold text-[var(--color-text-primary)] truncate">
             {user?.fullName ?? "My Account"}
           </p>
           <p className="mt-0.5 text-sm text-[var(--color-text-secondary)] truncate">{user?.email}</p>
           <div className="mt-2 flex items-center justify-center sm:justify-start gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-semibold text-[var(--color-accent)]">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                user?.role === "SUPER_ADMIN" || user?.isEmailVerified
+                  ? "bg-[var(--color-accent-light)] text-[var(--color-accent)]"
+                  : "bg-amber-50 text-amber-700 border border-amber-200"
+              }`}
+            >
               <Shield size={11} />
-              {user?.role === "SUPER_ADMIN" ? "Super Admin" : "Verified Customer"}
+              {user?.role === "SUPER_ADMIN"
+                ? "Super Admin"
+                : user?.isEmailVerified
+                ? "Verified Customer"
+                : "Unverified Account"}
             </span>
           </div>
         </div>

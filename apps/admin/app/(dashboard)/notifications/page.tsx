@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import {
   Bell, CheckCheck, Check, ShoppingCart, Package,
   AlertTriangle, TrendingUp, Settings, Megaphone,
-  Clock,
+  Clock, Trash2,
 } from "lucide-react";
 
 interface Notification {
@@ -53,6 +54,7 @@ function timeAgo(date: string): string {
 }
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [showUnread, setShowUnread] = useState(false);
 
@@ -74,6 +76,11 @@ export default function NotificationsPage() {
 
   const markAllReadMutation = useMutation({
     mutationFn: () => api.patch("/admin/notifications/read-all"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/admin/notifications/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] }),
   });
 
@@ -148,7 +155,10 @@ export default function NotificationsPage() {
               }`}
               onClick={() => {
                 if (!notif.isRead) markReadMutation.mutate(notif.id);
-                if (notif.url) window.location.href = notif.url;
+                if (notif.url) {
+                  const targetUrl = notif.url.replace(/^\/admin(?=\/|$)/, "") || "/";
+                  router.push(targetUrl);
+                }
               }}
             >
               <div className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 ${
@@ -171,15 +181,25 @@ export default function NotificationsPage() {
                 <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5 line-clamp-2">{notif.body}</p>
               </div>
 
-              {!notif.isRead && (
+              <div className="flex items-center gap-1 shrink-0">
+                {!notif.isRead && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); markReadMutation.mutate(notif.id); }}
+                    className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--color-bg-muted)] text-[var(--color-text-tertiary)]"
+                    title="Mark as read"
+                  >
+                    <Check size={14} />
+                  </button>
+                )}
                 <button
-                  onClick={(e) => { e.stopPropagation(); markReadMutation.mutate(notif.id); }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--color-bg-muted)] text-[var(--color-text-tertiary)] shrink-0"
-                  title="Mark as read"
+                  onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(notif.id); }}
+                  disabled={deleteMutation.isPending}
+                  className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-[var(--color-text-tertiary)] hover:text-red-600 transition-colors"
+                  title="Delete notification"
                 >
-                  <Check size={14} />
+                  <Trash2 size={14} />
                 </button>
-              )}
+              </div>
             </div>
           ))
         )}

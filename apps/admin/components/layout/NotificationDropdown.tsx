@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import {
   Bell, CheckCheck, ShoppingCart, Package,
   AlertTriangle, TrendingUp, Settings, Megaphone,
-  ChevronRight, ExternalLink,
+  ChevronRight, ExternalLink, Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -80,6 +80,11 @@ export function NotificationDropdown() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] }),
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/admin/notifications/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] }),
+  });
+
   const notifications = data?.data?.notifications ?? [];
   const unreadCount = data?.data?.unreadCount ?? 0;
 
@@ -119,7 +124,8 @@ export function NotificationDropdown() {
     }
     setIsOpen(false);
     if (notif.url) {
-      router.push(notif.url);
+      const targetUrl = notif.url.replace(/^\/admin(?=\/|$)/, "") || "/";
+      router.push(targetUrl);
     }
   };
 
@@ -211,9 +217,24 @@ export function NotificationDropdown() {
                       {n.body}
                     </p>
                   </div>
-                  {!n.isRead && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent)] shrink-0 mt-2" />
-                  )}
+                  <div className="flex items-center gap-1 shrink-0 mt-1">
+                    {!n.isRead && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteMutation.mutate(n.id);
+                      }}
+                      disabled={deleteMutation.isPending}
+                      aria-label="Delete notification"
+                      className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-600 transition-colors"
+                      title="Delete notification"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
                 </div>
               ))
             )}

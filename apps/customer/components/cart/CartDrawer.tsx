@@ -38,13 +38,18 @@ export function CartDrawer() {
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
-          <h2 className="text-lg font-bold font-[var(--font-heading)] flex items-center gap-2 text-[var(--color-text-primary)]">
+          <button
+            type="button"
+            onClick={() => { setIsOpen(false); router.push("/cart"); }}
+            className="text-lg font-bold font-[var(--font-heading)] flex items-center gap-2 text-[var(--color-text-primary)] hover:text-[var(--color-accent)] transition-colors group"
+            title="Go to full cart page"
+          >
             <ShoppingBag size={20} />
-            Your Cart
+            <span className="group-hover:underline">Your Cart</span>
             <span className="ml-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-bg-muted)] text-[11px] text-[var(--color-text-secondary)] font-bold">
               {new Set(cart?.items?.map((item) => item.productId || (item as any).variant?.product?.id || item.variantId)).size}
             </span>
-          </h2>
+          </button>
           <button
             onClick={() => setIsOpen(false)}
             className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--color-bg-muted)] text-[var(--color-text-secondary)] transition-colors"
@@ -180,13 +185,21 @@ export function CartDrawer() {
                 </p>
               </div>
             ) : (
-              <button
-                onClick={() => { setIsOpen(false); router.push("/checkout"); }}
-                className="btn-primary w-full py-4 text-base flex justify-center items-center gap-2 group"
-              >
-                Proceed to Checkout
-                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={() => { setIsOpen(false); router.push("/checkout"); }}
+                  className="btn-primary w-full py-4 text-base flex justify-center items-center gap-2 group"
+                >
+                  Proceed to Checkout
+                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+                <button
+                  onClick={() => { setIsOpen(false); router.push("/cart"); }}
+                  className="w-full py-2.5 text-xs font-semibold rounded-xl border border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)] transition-colors"
+                >
+                  View Full Cart
+                </button>
+              </div>
             )}
           </div>
         )}

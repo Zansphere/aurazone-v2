@@ -31,16 +31,22 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
   const [added, setAdded] = useState(false);
   const { addToCart, isVariantAdding } = useCartStore();
 
-  const variant = product.variants?.[0];
+  const getVariantStock = (v: any) =>
+    Math.max(0, (v?.inventory?.quantity ?? 0) - (v?.inventory?.reserved ?? 0));
+  const isVariantBuyable = (v: any) =>
+    (product as any).isActive !== false &&
+    v &&
+    v.isAvailable !== false &&
+    !v.deletedAt &&
+    getVariantStock(v) > 0;
+  const variant = product.variants?.find(isVariantBuyable) ?? product.variants?.[0];
   const isAvailable = (product as any).isActive !== false && variant && (variant as any).isAvailable !== false && !(variant as any).deletedAt;
   const isAdding = variant?.id ? isVariantAdding(variant.id) : false;
   const price = Number(variant?.price ?? 0);
   const comparePrice = variant?.compareAtPrice ? Number(variant.compareAtPrice) : null;
   const imageUrl = variant?.images?.[0]?.url;
   const discount = comparePrice && comparePrice > price ? Math.round(((comparePrice - price) / comparePrice) * 100) : 0;
-  const stock = isAvailable
-    ? Math.max(0, (variant?.inventory?.quantity ?? 0) - (variant?.inventory?.reserved ?? 0))
-    : 0;
+  const stock = isAvailable ? getVariantStock(variant) : 0;
 
   const isWishlisted = useWishlistStore((s) => (product.id ? s.hasItem(product.id) : false));
   const toggleWishlist = useWishlistStore((s) => s.toggle);

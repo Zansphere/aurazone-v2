@@ -10,6 +10,7 @@ import { env } from "./config/env.js";
 
 const buildServer = async () => {
   const app = Fastify({
+    bodyLimit: 5 * 1024 * 1024, // 5MB to support base64 avatar/media payloads
     logger: {
       transport:
         env.NODE_ENV === "development"

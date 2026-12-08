@@ -97,7 +97,6 @@ export default function ProductForm({
 
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
-  const [deletedImageIds, setDeletedImageIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   // Load existing product data when editing
@@ -179,76 +178,17 @@ export default function ProductForm({
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.post("/admin/products", data),
-    onSuccess: async (result: any) => {
-      // After product creation, upload images for each variant
-      const createdProduct = result?.data;
-      if (createdProduct?.variants) {
-        await uploadVariantImages(createdProduct.id, createdProduct.variants);
-      }
+    onSuccess: () => {
       onSuccess();
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: (data: any) => api.put(`/admin/products/${productId}`, data),
-    onSuccess: async () => {
-      // Handle image additions/deletions for existing product
-      if (productId) {
-        await syncVariantImages(productId);
-      }
+    onSuccess: () => {
       onSuccess();
     },
   });
-
-  /** Upload images for newly created variants */
-  const uploadVariantImages = async (prodId: string, createdVariants: any[]) => {
-    for (let i = 0; i < variants.length; i++) {
-      const variantForm = variants[i];
-      const createdVariant = createdVariants[i];
-      if (!createdVariant || variantForm.images.length === 0) continue;
-
-      try {
-        await api.post(`/admin/products/${prodId}/variants/${createdVariant.id}/images`, {
-          urls: variantForm.images.map((img, idx) => ({
-            url: img.url,
-            position: idx,
-          })),
-        });
-      } catch (err) {
-        console.error("Failed to save variant images:", err);
-      }
-    }
-  };
-
-  /** Sync images for existing product (add new, delete removed) */
-  const syncVariantImages = async (prodId: string) => {
-    // Delete removed images
-    for (const imageId of deletedImageIds) {
-      try {
-        await api.delete(`/admin/products/${prodId}/images/${imageId}`);
-      } catch (err) {
-        console.error("Failed to delete image:", err);
-      }
-    }
-
-    // Add new images (those without an id)
-    for (const variant of variants) {
-      if (!variant.id) continue;
-      const newImages = variant.images.filter(img => !img.id);
-      if (newImages.length === 0) continue;
-
-      try {
-        await api.post(`/admin/products/${prodId}/variants/${variant.id}/images`, {
-          urls: newImages.map((img, idx) => ({
-            url: img.url,
-            position: (variant.images.length - newImages.length) + idx,
-          })),
-        });
-      } catch (err) {
-        console.error("Failed to save new variant images:", err);
-      }
-    }
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -354,12 +294,6 @@ export default function ProductForm({
   };
 
   const removeVariant = (index: number) => {
-    // Track deleted image IDs from removed variant
-    const removed = variants[index];
-    if (removed.images) {
-      const ids = removed.images.filter(img => img.id).map(img => img.id!);
-      setDeletedImageIds(prev => [...prev, ...ids]);
-    }
     setVariants(prev => prev.filter((_, i) => i !== index));
   };
 
@@ -382,10 +316,6 @@ export default function ProductForm({
   };
 
   const handleImageRemove = (variantIdx: number, imageIdx: number) => {
-    const img = variants[variantIdx].images[imageIdx];
-    if (img.id) {
-      setDeletedImageIds(prev => [...prev, img.id!]);
-    }
     const updated = variants[variantIdx].images
       .filter((_, i) => i !== imageIdx)
       .map((img, i) => ({ ...img, position: i }));

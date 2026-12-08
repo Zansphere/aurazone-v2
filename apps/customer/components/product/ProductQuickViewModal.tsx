@@ -92,7 +92,7 @@ export function ProductQuickViewModal({ product, isOpen, onClose }: ProductQuick
                 <img
                   src={images[selectedImage]?.url || images[0]?.url}
                   alt={product.name}
-                  className="h-full w-full object-cover transition-all duration-300"
+                  className="h-full w-full object-contain p-2 transition-all duration-300"
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-4xl">📦</div>

@@ -201,7 +201,7 @@ export default function HomePage() {
                       <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[var(--color-bg-muted)]">
                         {product.variants?.[0]?.images?.[0]?.url ? (
                           <img src={product.variants[0].images[0].url} alt={product.name}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                            className="h-full w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
                         ) : (
                           <div className="flex h-full items-center justify-center text-3xl">📦</div>
                         )}

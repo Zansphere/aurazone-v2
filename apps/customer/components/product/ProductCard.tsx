@@ -95,7 +95,7 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
                 src={imageUrl}
                 alt={product.name}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
               />
             ) : (
               <div className="flex h-full items-center justify-center">
@@ -191,7 +191,7 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
                 src={imageUrl}
                 alt={product.name}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
               />
             ) : (
               <div className="flex h-full items-center justify-center">

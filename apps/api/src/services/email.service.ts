@@ -12,6 +12,9 @@ const transporter = nodemailer.createTransport({
   host: smtpHost,
   port: smtpPort,
   secure: smtpPort === 465,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   auth: smtpUser && smtpPass ? {
     user: smtpUser,
     pass: smtpPass,

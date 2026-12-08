@@ -225,11 +225,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     try {
-      const tokens = await authService.refreshAccessToken(refreshToken);
+      const tokens = await authService.refreshAccessToken(refreshToken, fastify.redis);
       setAuthCookies(reply, tokens.accessToken, tokens.refreshToken);
       return sendSuccess(reply, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
     } catch (err: unknown) {
-      clearAuthCookies(reply);
+      if ((err as any)?.statusCode === 401) {
+        clearAuthCookies(reply);
+      }
       return handleRouteError(reply, err);
     }
   });

@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import type { Redis } from "ioredis";
 import { prisma, type User } from "@aurazone/database";
 import { generateTokens } from "../middleware/auth";
 
@@ -234,12 +235,25 @@ export async function getCurrentUser(userId: string) {
   return user;
 }
 
-export async function refreshAccessToken(refreshToken: string) {
+export async function refreshAccessToken(refreshToken: string, redis?: Redis | null) {
   if (!refreshToken || typeof refreshToken !== "string") {
     throw Object.assign(new Error("Invalid or expired refresh token"), { statusCode: 401 });
   }
 
   const hash = hashToken(refreshToken.trim());
+
+  // Grace window for concurrent / aborted-reload refresh requests using a just-rotated token
+  if (redis) {
+    try {
+      const graceCached = await redis.get(`refresh_grace:${hash}`);
+      if (graceCached) {
+        return JSON.parse(graceCached) as { accessToken: string; refreshToken: string };
+      }
+    } catch {
+      // Non-blocking: fall through to DB lookup
+    }
+  }
+
   const session = await prisma.userSession.findFirst({
     where: { refreshTokenHash: hash, expiresAt: { gt: new Date() } },
   });
@@ -265,6 +279,14 @@ export async function refreshAccessToken(refreshToken: string) {
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     },
   });
+
+  if (redis) {
+    try {
+      await redis.set(`refresh_grace:${hash}`, JSON.stringify(tokens), "EX", 15);
+    } catch {
+      // Non-blocking
+    }
+  }
 
   return tokens;
 }

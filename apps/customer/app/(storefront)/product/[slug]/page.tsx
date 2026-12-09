@@ -44,7 +44,7 @@ export default function ProductDetailPage() {
   const queryClient = useQueryClient();
   const { addToCart, isVariantAdding } = useCartStore();
   const { isAuthenticated } = useAuthStore();
-  const hasWishlistItem = useWishlistStore((s) => s.hasItem);
+  const wishlistItemIds = useWishlistStore((s) => s.itemIds);
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const {
     appliedCoupon,
@@ -116,7 +116,7 @@ export default function ProductDetailPage() {
   const variant = product?.variants?.[selectedVariantIdx];
   const reviews: any[] = reviewsData?.data ?? [];
   const relatedProducts: any[] = relatedData?.data ?? [];
-  const isWishlisted = product?.id ? hasWishlistItem(product.id) : false;
+  const isWishlisted = product?.id ? wishlistItemIds.has(product.id) : false;
   const isAdding = variant?.id ? isVariantAdding(variant.id) : false;
 
   const validatePincode = (pin: string) => {

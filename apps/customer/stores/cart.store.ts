@@ -330,6 +330,11 @@ export const useCartStore = create<CartStore>((set, get) => ({
       }
     } catch (error: any) {
       console.error("Failed to remove cart item:", error);
+      // If item was already pruned/deleted on server, sync cart instead of restoring ghost item
+      if (String(error?.message || "").toLowerCase().includes("not found")) {
+        await get().fetchCart();
+        return;
+      }
       // Rollback and surface error
       set({ cart: previousSnapshot });
       setTimedCartError(set, error?.message || "Could not remove item from cart. Please try again.");

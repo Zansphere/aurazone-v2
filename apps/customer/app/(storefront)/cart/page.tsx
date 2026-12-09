@@ -7,12 +7,15 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
 import { useWishlistStore } from "@/stores/wishlist.store";
 import { useCouponStore } from "@/stores/coupon.store";
+import { toast } from "@/stores/toast.store";
 
 export default function CartPage() {
   const { isAuthenticated } = useAuthStore();
   const {
     cart,
     isLoading: cartLoading,
+    cartError,
+    clearCartError,
     fetchCart,
     updateQuantity,
     removeItem,
@@ -183,6 +186,20 @@ export default function CartPage() {
         Shopping Cart <span className="text-base font-normal text-[var(--color-text-tertiary)]">({itemCount} items)</span>
       </h1>
 
+      {cartError && (
+        <div className="mb-6 rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-900 p-4 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
+          <span className="text-xs sm:text-sm font-medium">{cartError}</span>
+          <button
+            type="button"
+            onClick={clearCartError}
+            className="text-red-500 hover:text-red-700 p-1"
+            aria-label="Dismiss cart error"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {hasUnavailableItems && (
         <div className="mb-6 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -247,7 +264,12 @@ export default function CartPage() {
                     <div className="flex items-center justify-between mt-3 pt-2 border-t border-[var(--color-border)]/60">
                       <div className="flex items-center rounded-lg border border-[var(--color-border)] overflow-hidden bg-[var(--color-bg-base)]">
                         <button
-                          onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.id, Math.max(1, item.quantity - 1)).catch((err: any) =>
+                              toast.error(err?.message || "Failed to update quantity")
+                            )
+                          }
                           disabled={isItemMutating(item.id) || item.quantity <= 1}
                           className="flex h-8 w-8 items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] transition-colors disabled:opacity-40"
                         >
@@ -257,8 +279,16 @@ export default function CartPage() {
                           {item.quantity}
                         </span>
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          disabled={isItemMutating(item.id) || item.quantity >= (item.variant?.inventory?.quantity ?? 999)}
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.id, item.quantity + 1).catch((err: any) =>
+                              toast.error(err?.message || "Failed to update quantity")
+                            )
+                          }
+                          disabled={
+                            isItemMutating(item.id) ||
+                            item.quantity >= (item.availableStock ?? item.variant?.inventory?.quantity ?? 0)
+                          }
                           className="flex h-8 w-8 items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] transition-colors disabled:opacity-40"
                         >
                           <Plus size={12} />
@@ -267,7 +297,12 @@ export default function CartPage() {
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleSaveForLater(item)}
+                          type="button"
+                          onClick={() =>
+                            handleSaveForLater(item).catch((err: any) =>
+                              toast.error(err?.message || "Failed to save item")
+                            )
+                          }
                           disabled={isItemMutating(item.id) || savingItemIds[item.id]}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-accent)] transition-colors disabled:opacity-40"
                         >
@@ -279,7 +314,12 @@ export default function CartPage() {
                           Save for later
                         </button>
                         <button
-                          onClick={() => removeItem(item.id)}
+                          type="button"
+                          onClick={() =>
+                            removeItem(item.id).catch((err: any) =>
+                              toast.error(err?.message || "Failed to remove item")
+                            )
+                          }
                           disabled={isItemMutating(item.id)}
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors disabled:opacity-40"
                           title="Remove item"

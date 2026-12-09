@@ -141,8 +141,9 @@ export function CartDrawer() {
                           </button>
                           <span className="w-8 text-center text-xs font-semibold">{item.quantity}</span>
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            disabled={isMutating || item.quantity >= (item.variant.inventory?.quantity ?? 0)}
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1).catch(() => {})}
+                            disabled={isMutating || item.quantity >= (item.availableStock ?? item.variant.inventory?.quantity ?? 0)}
                             className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--color-bg-muted)] disabled:opacity-40"
                           >
                             <Plus size={12} />

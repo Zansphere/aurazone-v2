@@ -26,10 +26,10 @@ class ApiClient {
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...options,
       credentials: "include",
-      headers: { 
-        "Content-Type": "application/json", 
+      headers: {
+        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(guestSession ? { "x-guest-session": guestSession } : {}),
-        ...options.headers 
+        ...options.headers,
       },
     });
 

@@ -5,9 +5,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import {
   Plus, Search, Edit2, Trash2, Package,
-  CheckCircle, XCircle, Eye, Filter,
+  CheckCircle, XCircle, Eye, Filter, Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface Product {
   id: string;
@@ -39,6 +40,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const { data: storesData } = useQuery({
     queryKey: ["admin", "stores"],
@@ -68,10 +70,16 @@ export default function ProductsPage() {
           <p className="page-label">Catalog</p>
           <h1 className="page-title">Products</h1>
         </div>
-        <Link href="/stores" className="btn-primary flex items-center gap-2">
-          <Plus size={16} />
-          Add Product in Store
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/products/import" className="btn-secondary flex items-center gap-2">
+            <Upload size={16} />
+            Bulk Import (CSV / XLS)
+          </Link>
+          <Link href="/stores" className="btn-primary flex items-center gap-2">
+            <Plus size={16} />
+            Add Product in Store
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
@@ -249,9 +257,7 @@ export default function ProductsPage() {
                           <Edit2 size={13} />
                         </Link>
                         <button
-                          onClick={() => {
-                            if (confirm(`Delete "${product.name}"?`)) deleteMutation.mutate(product.id);
-                          }}
+                          onClick={() => setDeleteTarget({ id: product.id, name: product.name })}
                           className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500 transition-colors"
                           title="Delete product"
                         >
@@ -319,6 +325,20 @@ export default function ProductsPage() {
           </div>
         ) : null}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Product"
+        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

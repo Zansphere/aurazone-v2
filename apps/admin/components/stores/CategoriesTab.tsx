@@ -7,6 +7,7 @@ import {
   Plus, Trash2, Edit2, FolderTree, ChevronDown, ChevronRight,
   CheckCircle, XCircle, X, AlertCircle,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface Category {
   id: string;
@@ -28,6 +29,7 @@ export default function CategoriesTab({ storeId }: { storeId: string }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [localError, setLocalError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [form, setForm] = useState({
     name: "", slug: "", description: "", parentId: "" as string | null, isActive: true,
   });
@@ -285,7 +287,7 @@ export default function CategoriesTab({ storeId }: { storeId: string }) {
                     <Edit2 size={12} />
                   </button>
                   <button
-                    onClick={() => { if (confirm(`Delete "${cat.name}"?`)) deleteMutation.mutate(cat.id); }}
+                    onClick={() => setDeleteTarget({ id: cat.id, name: cat.name })}
                     className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500"
                   >
                     <Trash2 size={12} />
@@ -308,7 +310,7 @@ export default function CategoriesTab({ storeId }: { storeId: string }) {
                         : <XCircle size={12} className="text-gray-400" />
                       }
                       <button
-                        onClick={() => { if (confirm(`Delete "${sub.name}"?`)) deleteMutation.mutate(sub.id); }}
+                        onClick={() => setDeleteTarget({ id: sub.id, name: sub.name })}
                         className="flex h-5 w-5 items-center justify-center rounded hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <Trash2 size={11} />
@@ -329,6 +331,20 @@ export default function CategoriesTab({ storeId }: { storeId: string }) {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Category"
+        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"?`}
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

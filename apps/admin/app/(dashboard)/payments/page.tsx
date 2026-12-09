@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "@/stores/toast.store";
 
 export default function PaymentsPage() {
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export default function PaymentsPage() {
       setTimeout(() => setRefundSuccess(""), 4000);
     },
     onError: (err: any) => {
-      alert(err.message || "Failed to process refund");
+      toast.error(err.message || "Failed to process refund");
     },
   });
 

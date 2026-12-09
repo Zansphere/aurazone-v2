@@ -17,12 +17,15 @@ import {
   Package,
   Eye,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "@/stores/toast.store";
 
 export default function CouponsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<any>(null);
+  const [deleteCouponId, setDeleteCouponId] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["coupons", page],
@@ -40,9 +43,7 @@ export default function CouponsPage() {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this coupon?")) {
-      deleteMutation.mutate(id);
-    }
+    setDeleteCouponId(id);
   };
 
   const openNewModal = () => {
@@ -201,6 +202,20 @@ export default function CouponsPage() {
           onClose={() => setIsModalOpen(false)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteCouponId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCouponId(null);
+        }}
+        title="Delete Coupon"
+        description="Are you sure you want to delete this coupon?"
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteCouponId) deleteMutation.mutate(deleteCouponId);
+        }}
+      />
     </div>
   );
 }
@@ -266,7 +281,7 @@ function CouponModal({ coupon, onClose }: { coupon?: any; onClose: () => void })
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.isProductSpecific && selectedProductIds.length === 0) {
-      alert("Please select at least one product for this product-specific coupon.");
+      toast.error("Please select at least one product for this product-specific coupon.");
       return;
     }
 

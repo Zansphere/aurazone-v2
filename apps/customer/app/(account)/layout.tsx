@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { User, ShoppingCart, Heart, MapPin, ArrowLeft, LogIn, LogOut } from "lucide-react";
+import { User, ShoppingCart, Heart, MapPin, ArrowLeft, LogOut } from "lucide-react";
 import { useAuthStore } from "@/stores/auth.store";
 
 const ACCOUNT_TABS = [
@@ -39,11 +39,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
             {isAuthenticated
               ? `Signed in as ${user?.fullName || user?.email}`
-              : "Browsing as Guest — Track orders or sign in to customize profile"}
+              : "Track your orders or sign in to manage your account"}
           </p>
         </div>
 
-        {isAuthenticated ? (
+        {isAuthenticated && (
           <button
             type="button"
             onClick={handleSignOut}
@@ -51,21 +51,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           >
             <LogOut size={14} /> Sign Out
           </button>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors shadow-sm"
-            >
-              <LogIn size={14} /> Sign In
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)] transition-colors"
-            >
-              Create Account
-            </Link>
-          </div>
         )}
       </div>
 
@@ -90,23 +75,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               );
             })}
           </div>
-
-          {!isAuthenticated && (
-            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 text-xs text-[var(--color-text-secondary)] space-y-2">
-              <span className="inline-block rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 text-[10px] font-semibold">
-                Guest Mode
-              </span>
-              <p>
-                Sign in to save addresses, manage preferences, and sync your orders across devices.
-              </p>
-              <Link
-                href="/login"
-                className="block text-center rounded-lg bg-[var(--color-bg-muted)] py-1.5 font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-border)] transition-colors"
-              >
-                Sign In Now
-              </Link>
-            </div>
-          )}
         </aside>
 
         {/* Mobile tab pills */}

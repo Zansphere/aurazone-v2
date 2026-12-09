@@ -333,13 +333,6 @@ export function Navbar() {
                   >
                     Guest Profile
                   </Link>
-                  <Link
-                    href="/track-order"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex-1 text-center py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] bg-[var(--color-bg-muted)] rounded-lg transition-colors"
-                  >
-                    Track Order
-                  </Link>
                 </div>
               </div>
             )}

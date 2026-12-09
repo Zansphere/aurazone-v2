@@ -156,7 +156,8 @@ export async function transitionOrderStatus(options: TransitionOrderOptions) {
       data: {
         orderId: order.id,
         orderNumberSnapshot: order.orderNumber,
-        adminId: actorId && actorId !== "SYSTEM" ? actorId : null,
+        adminId:
+          actorId && actorId !== "SYSTEM" && actorId !== "CUSTOMER" ? actorId : null,
         action: "STATUS_TRANSITION",
         fromStatus,
         toStatus,

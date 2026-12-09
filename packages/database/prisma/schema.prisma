@@ -144,6 +144,14 @@ enum SectionType {
   CUSTOM_HTML
 }
 
+enum ImportJobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
 // ─── Auth & Users ────────────────────────────────────────────────────────────
 
 model User {
@@ -1045,4 +1053,45 @@ model RefundLog {
   createdAt  DateTime      @default(now()) @map("created_at")
 
   @@index([refundId])
+}
+
+// ─── Bulk Catalog Imports ───────────────────────────────────────────────────
+
+model CatalogImportJob {
+  id              String          @id @default(uuid())
+  uploadedBy      String          @map("uploaded_by")
+  fileName        String          @map("file_name")
+  fileType        String          @map("file_type")
+  status          ImportJobStatus @default(QUEUED)
+  totalRows       Int             @default(0) @map("total_rows")
+  processedRows   Int             @default(0) @map("processed_rows")
+  createdProducts Int             @default(0) @map("created_products")
+  updatedProducts Int             @default(0) @map("updated_products")
+  createdVariants Int             @default(0) @map("created_variants")
+  updatedVariants Int             @default(0) @map("updated_variants")
+  skippedRows     Int             @default(0) @map("skipped_rows")
+  failedRows      Int             @default(0) @map("failed_rows")
+  errorMessage    String?         @map("error_message")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  completedAt     DateTime?       @map("completed_at")
+
+  errors CatalogImportError[]
+
+  @@index([uploadedBy])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model CatalogImportError {
+  id           String           @id @default(uuid())
+  jobId        String           @map("job_id")
+  job          CatalogImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  rowNumber    Int              @map("row_number")
+  sku          String?
+  productSlug  String?          @map("product_slug")
+  errorMessage String           @map("error_message")
+  rawRow       Json             @map("raw_row")
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  @@index([jobId])
 }

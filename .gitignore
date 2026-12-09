@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Local env files (secrets)
+.env
+*.env
+.env.test
+.env.local
+
+# Test reports and outputs
+apps/automation/reports/
+apps/automation/allure-results/
+apps/automation/allure-report/
+apps/automation/test-results/
+apps/automation/playwright-report/
+apps/automation/.token-cache.json
+
+# Logs
+*.log
+
+# Misc
+.DS_Store

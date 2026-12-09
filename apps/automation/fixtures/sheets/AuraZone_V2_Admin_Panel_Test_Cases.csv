@@ -1,0 +1,377 @@
+Test Case ID,Test Case Title,Module,Sub Module,Test Type,Priority,Automation Status,Automation Type,Automation Priority,Suggested Tool,Preconditions,Test Data,Test Steps,Expected Result,Requirement ID,Automation Rationale,Assignment Reason,Master Row,Source Remarks
+TC-AZ-348,Admin dashboard loads at the admin URL,Admin – Store Manager,Admin Application Foundation,Smoke,High,Yes,UI functional,High,Playwright,Admin app deployed,Admin Vercel URL (SRS §7.4 placeholder: [Insert admin URL]),"1. Open admin URL
+2. Wait for load",Login page or dashboard renders without error,FR-ADM-01,Repeatable user flow with deterministic assertions,Admin module,349,Admin URL is not yet filled in SRS §7.4; obtain actual URL
+TC-AZ-349,Admin app reads API location from NEXT_PUBLIC_API_URL,Admin – Store Manager,Admin Application Foundation,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,NEXT_PUBLIC_API_URL=<API base>,"1. Open admin app with network tab
+2. Inspect first API call",Requests go to the configured API base URL,FR-ADM-01,Repeatable user flow with deterministic assertions,Admin module,350,
+TC-AZ-350,Admin app runs locally on port 3001,Admin – Store Manager,Admin Application Foundation,Functional,Medium,Yes,UI functional,Medium,Playwright,pnpm run dev executed,http://localhost:3001,1. Open localhost:3001,Admin app served on port 3001,FR-ADM-01,Repeatable user flow with deterministic assertions,Admin module,351,
+TC-AZ-351,Store Manager logs in to the admin dashboard,Admin – Store Manager,Admin Application Foundation,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; Store Manager account exists (seed),Store Manager credentials,"1. Open admin login
+2. Enter credentials
+3. Submit","• Login succeeds
+• dashboard shown with Store Manager permissions",FR-ADM-02,Repeatable user flow with deterministic assertions,Admin module,352,
+TC-AZ-352,Admin login with wrong password,Admin – Store Manager,Admin Application Foundation,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,"Store Manager email, wrong password","1. Open admin login
+2. Submit: Store Manager email, wrong password","• Generic invalid credentials error
+• no session",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,353,Requirement marked Inferred in SRS.
+TC-AZ-353,Admin login with customer credentials,Admin – Store Manager,Admin Application Foundation,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,registered Customer account,"1. Open admin login
+2. Submit: registered Customer account","• Rejected
+• Customer role cannot enter admin",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,354,Requirement marked Inferred in SRS.
+TC-AZ-354,Admin login with empty fields,Admin – Store Manager,Admin Application Foundation,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,both empty,"1. Open admin login
+2. Submit: both empty",Required-field errors,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,355,Requirement marked Inferred in SRS.
+TC-AZ-355,Admin login with unregistered email,Admin – Store Manager,Admin Application Foundation,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,unknown email,"1. Open admin login
+2. Submit: unknown email",Generic invalid credentials error,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,356,Requirement marked Inferred in SRS.
+TC-AZ-356,Admin login with SQL injection string,Admin – Store Manager,Admin Application Foundation,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded,' OR '1'='1,"1. Open admin login
+2. Submit: ' OR '1'='1","• Rejected
+• no session",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,357,Requirement marked Inferred in SRS.
+TC-AZ-357,Admin session expires after token expiry,Admin – Store Manager,Admin Application Foundation,Edge,High,Candidate,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; token expired,Expired JWT,1. Perform admin action,"• Redirect to admin login
+• no data change",FR-ADM-06,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,358,Requirement marked Inferred in SRS.
+TC-AZ-358,Admin logout ends the session,Admin – Store Manager,Admin Application Foundation,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Logged in,"1. Click Logout
+2. Press Back
+3. Open admin URL","• Login required
+• protected admin data not shown",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,359,Requirement marked Inferred in SRS.
+TC-AZ-359,Admin dashboard home shows content for Store Manager,Admin – Store Manager,Admin Application Foundation,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Dashboard,1. Open dashboard,"• Dashboard renders without errors
+• navigation lists areas allowed for the role",FR-ADM-01,Repeatable user flow with deterministic assertions,Admin module,360,Dashboard widgets not defined in SRS
+TC-AZ-362,Product list shows all products including unpublished,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; published and unpublished products,Both states,1. Open Products page,Both appear with publish status distinguishable,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,363,Requirement marked Inferred in SRS.
+TC-AZ-363,Create product with valid data,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; category exists,"name, price 19.99, stock 10, category","1. Open Create Product
+2. Fill valid data
+3. Save","• Product created
+• appears in list
+• success message",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,364,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-364,Create product with empty name,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,name empty,"1. Open Create Product
+2. Submit with: name empty","• Name required error
+• nothing saved",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,365,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-365,Create product with negative price,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,price = -5,"1. Open Create Product
+2. Submit with: price = -5","• Price error
+• nothing saved",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,366,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-366,Create product with non-numeric price,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,price = abc,"1. Open Create Product
+2. Submit with: price = abc",Price error,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,367,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-367,Create product with negative stock,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,stock = -1,"1. Open Create Product
+2. Submit with: stock = -1",Stock error,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,368,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-368,Create product with decimal stock,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,stock = 1.5,"1. Open Create Product
+2. Submit with: stock = 1.5",Integer error,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,369,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-369,Create product without category,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,category not selected,"1. Open Create Product
+2. Submit with: category not selected",Category required error (if mandatory) or saved per schema,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,370,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-370,Create product with HTML in name,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,<b>x</b>,"1. Open Create Product
+2. Submit with: <b>x</b>","• Saved as plain text
+• rendered escaped in lists and storefront",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,371,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-371,"Create product with 1,000-character name",Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,"1,000 chars","1. Open Create Product
+2. Submit with: 1,000 chars",Validation error or limit enforced,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,372,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-372,Create product with two decimal places boundary price,Admin – Store Manager,Product Management,Boundary,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,price = 0.01,1. Create product with price 0.01,Saved and displayed as 0.01,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,373,Requirement marked Inferred in SRS.
+TC-AZ-373,Create product with duplicate name,Admin – Store Manager,Product Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product 'Alpha' exists,name = Alpha,1. Create another product with the same name,"• Outcome per schema (allowed or rejected) and consistent
+• no 5xx",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,374,Requirement marked Inferred in SRS. Name uniqueness not stated in SRS
+TC-AZ-374,Edit product details,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product exists,New name/price,"1. Open product
+2. Edit fields
+3. Save","• Changes saved
+• list and storefront show new values",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,375,Requirement marked Inferred in SRS.
+TC-AZ-375,Edit product with invalid data keeps original values,Admin – Store Manager,Product Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product exists,price = -1,"1. Edit price to -1
+2. Save","• Error shown
+• stored product unchanged",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,376,Requirement marked Inferred in SRS.
+TC-AZ-377,Publish an unpublished product,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; unpublished product,Draft product,1. Click Publish,"• Status becomes published
+• visible on storefront",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,378,Requirement marked Inferred in SRS.
+TC-AZ-378,Unpublish a published product,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; published product,Published product,1. Click Unpublish/Draft,"• Removed from storefront
+• remains in admin list",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,379,Requirement marked Inferred in SRS. Unpublish is implied by 'publish' state; confirm UI
+TC-AZ-380,Delete product after confirmation,Admin – Store Manager,Product Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product exists,Product without orders,"1. Click Delete
+2. Confirm",Product removed from admin and storefront,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,381,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-381,Cancel product deletion keeps product,Admin – Store Manager,Product Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Existing product,"1. Click Delete
+2. Cancel",Product remains,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,382,Requirement marked Inferred in SRS.
+TC-AZ-382,Delete product that appears in past orders,Admin – Store Manager,Product Management,Edge,High,Candidate,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product in an existing order,Ordered product,"1. Delete product
+2. Open the old order","• Either deletion is blocked/soft-deleted or order history remains intact
+• no 5xx and no corrupted order",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,383,Requirement marked Inferred in SRS. Delete semantics not defined in SRS
+TC-AZ-383,Delete product present in customer carts,Admin – Store Manager,Product Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; product in a customer cart,Cart item,"1. Delete product
+2. Customer opens cart",Cart handles missing product gracefully,FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,384,Requirement marked Inferred in SRS.
+TC-AZ-384,Delete non-existent product (already deleted in another tab),Admin – Store Manager,Product Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Two tabs,"1. Delete in tab 1
+2. Delete same in tab 2","• Tab 2 shows not-found message
+• no crash",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,385,Requirement marked Inferred in SRS.
+TC-AZ-385,Two admins edit the same product concurrently,Admin – Store Manager,Product Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Two admin sessions,Same product,"1. Admin1 edits price
+2. Admin2 edits stock
+3. Both save
+4. Reload","• Final data is consistent with documented last-write-wins or conflict message
+• no corruption",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,386,Requirement marked Inferred in SRS.
+TC-AZ-386,Search products in admin list,Admin – Store Manager,Product Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Search term,1. Enter product name in admin search,Matching products listed,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,387,Admin search is Inferred from catalogue management
+TC-AZ-387,Admin product list pagination,Admin – Store Manager,Product Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; more than one page of products,Many products,1. Navigate pages,Pages show distinct products,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,388,Requirement marked Inferred in SRS.
+TC-AZ-389,Product created by admin is visible to customers only after publish,Admin – Store Manager,Product Management,Integration,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,New draft product,"1. Create product without publishing
+2. Open storefront search for it
+3. Publish
+4. Search again","• Not visible while draft
+• visible after publish",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,390,Requirement marked Inferred in SRS.
+TC-AZ-390,Product price edit propagates to storefront,Admin – Store Manager,Product Management,Integration,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; published product,price 10 -> 15,"1. Edit price
+2. Open storefront details",New price shown (after cache refresh),FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,391,Requirement marked Inferred in SRS.
+TC-AZ-391,Stock set to zero marks product out of stock on storefront,Admin – Store Manager,Product Management,Integration,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,stock = 0,"1. Set stock 0
+2. Open storefront","• Out-of-stock displayed
+• add to cart blocked",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,392,Requirement marked Inferred in SRS.
+TC-AZ-393,Double-click Save on create product creates one product,Admin – Store Manager,Product Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Valid data,1. Double-click Save,One product created,FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,394,Requirement marked Inferred in SRS.
+TC-AZ-394,Create category with valid name,Admin – Store Manager,Category Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,name = Footwear,"1. Open Categories
+2. Create
+3. Save",Category created and listed,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,395,Requirement marked Inferred in SRS. UI labels/field names to be confirmed against implementation (SRS does not specify)
+TC-AZ-395,Create category with empty name,Admin – Store Manager,Category Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,empty name,1. Create category with: empty name,Name required error,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,396,Requirement marked Inferred in SRS.
+TC-AZ-396,Create category with whitespace-only name,Admin – Store Manager,Category Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,"""   ""","1. Create category with: ""   """,Rejected as empty,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,397,Requirement marked Inferred in SRS.
+TC-AZ-397,Create category with 500-character name,Admin – Store Manager,Category Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,500 chars,1. Create category with: 500 chars,Validation error or limit,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,398,Requirement marked Inferred in SRS.
+TC-AZ-398,Create category with HTML in name,Admin – Store Manager,Category Management,Negative,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,<i>x</i>,1. Create category with: <i>x</i>,"• Stored as text
+• escaped on display",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,399,Requirement marked Inferred in SRS.
+TC-AZ-399,Create category with duplicate name,Admin – Store Manager,Category Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; category 'Footwear' exists,Footwear,1. Create category with existing name,"• Outcome per schema
+• no 5xx",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,400,Requirement marked Inferred in SRS.
+TC-AZ-400,Edit category name,Admin – Store Manager,Category Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; category exists,New name,"1. Edit name
+2. Save","• Name updated
+• products show new category name",FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,401,Requirement marked Inferred in SRS.
+TC-AZ-401,Delete category without products,Admin – Store Manager,Category Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; empty category,Empty category,"1. Delete
+2. Confirm",Category removed,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,402,Requirement marked Inferred in SRS.
+TC-AZ-402,Delete category that contains products,Admin – Store Manager,Category Management,Edge,High,Candidate,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; category with products,Category with 3 products,1. Attempt delete,"• Deletion blocked or products handled per rule
+• no orphaned products with invalid reference",FR-ADM-03,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,403,Requirement marked Inferred in SRS. Rule not stated in SRS
+TC-AZ-403,Category changes appear on storefront filter,Admin – Store Manager,Category Management,Integration,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,New category with a published product,"1. Create category
+2. Assign product
+3. Open storefront category filter",Category selectable and shows the product,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,404,Requirement marked Inferred in SRS.
+TC-AZ-404,Reassign product to a different category,Admin – Store Manager,Category Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Product in A,1. Edit product category A -> B,Product listed under B only,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,405,Requirement marked Inferred in SRS.
+TC-AZ-405,Admin order list shows customer orders,Admin – Store Manager,Order Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; orders exist,Orders from several customers,1. Open Orders,"Orders listed with reference, customer, total, status",FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,406,Requirement marked Inferred in SRS.
+TC-AZ-406,Admin views order details,Admin – Store Manager,Order Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; order exists,Order #1,1. Open order,"Items, quantities, prices, customer and status visible",FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,407,Requirement marked Inferred in SRS.
+TC-AZ-407,Admin updates order status to a valid next status,Admin – Store Manager,Order Management,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; order in initial status,Pending -> next status,"1. Change status
+2. Save","• Status saved
+• customer sees new status",FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,408,Requirement marked Inferred in SRS. Status values not enumerated in SRS; use schema values
+TC-AZ-408,Admin sets order status to an invalid value via API,Admin – Store Manager,Order Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,"status = ""NOT_A_STATUS""",1. Send update with invalid status,"• HTTP 400
+• status unchanged",FR-ADM-04,Request/response contract with fixed inputs; fast and stable,Admin module,409,Requirement marked Inferred in SRS.
+TC-AZ-409,Order status transition rules are enforced,Admin – Store Manager,Order Management,Functional,Medium,Candidate,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; order in final state,Completed -> Pending (if applicable),1. Attempt illegal transition,"Rejected per defined state flow, or document that any transition is allowed",FR-ADM-04,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,410,Requirement marked Inferred in SRS. State machine not defined in SRS; verify with stakeholders
+TC-AZ-410,Update status of non-existent order,Admin – Store Manager,Order Management,Negative,Medium,Yes,API automation,Medium,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Unknown order ID,1. Send status update for unknown ID,HTTP 404,FR-ADM-04,Request/response contract with fixed inputs; fast and stable,Admin module,411,Requirement marked Inferred in SRS.
+TC-AZ-411,Filter orders by status,Admin – Store Manager,Order Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; orders in different statuses,status filter,1. Select status filter,Only that status listed,FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,412,Filter is Inferred
+TC-AZ-413,Admin order list pagination,Admin – Store Manager,Order Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; many orders,30+ orders,1. Navigate pages,No orders lost or repeated,FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,414,Requirement marked Inferred in SRS.
+TC-AZ-415,Status update by two admins at the same time,Admin – Store Manager,Order Management,Edge,Medium,Candidate,UI functional,Medium,Playwright,Two admin sessions; one order,Different statuses,"1. Both update status
+2. Reload","• Final status equals one submitted value
+• consistent in list and detail",FR-ADM-04,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,416,Requirement marked Inferred in SRS.
+TC-AZ-417,Order status update is rejected for expired token,Admin – Store Manager,Order Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; token expired,Expired JWT,1. Update status,"• 401
+• redirected to login
+• status unchanged",FR-ADM-04,Request/response contract with fixed inputs; fast and stable,Admin module,418,Requirement marked Inferred in SRS.
+TC-AZ-418,Admin cannot edit order items or totals,Admin – Store Manager,Order Management,Negative,Medium,Candidate,API automation,Medium,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Order with items,1. Attempt to edit quantity/price via UI or API,No such edit is available/accepted (SRS grants status updates only),FR-ADM-04,Request/response contract with fixed inputs; fast and stable (design needs setup/tooling work),Admin module,419,Requirement marked Inferred in SRS. SRS limits order management to view and status update
+TC-AZ-419,Order status change visible in customer history after reload,Admin – Store Manager,Order Management,Integration,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Updated status,"1. Update status
+2. Customer reloads My Orders",Customer sees the new status,FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,420,Requirement marked Inferred in SRS.
+TC-AZ-421,"Store Manager sees product, category and order navigation",Admin – Store Manager,Store Manager Scope,Functional,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Store Manager session,1. View navigation menu,"Product, Category and Order areas visible",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,422,Requirement marked Inferred in SRS.
+TC-AZ-422,Navigation differs between Store Manager and Super Admin only by user management,Admin – Store Manager,Store Manager Scope,Security,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; one Store Manager and one Super Admin account,Both role accounts,"1. Log in as Store Manager and note menu entries
+2. Log in as Super Admin and note menu entries
+3. Compare","• Super Admin menu equals Store Manager menu plus administrative user management
+• Store Manager has no user/role entry",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,423,Requirement marked Inferred in SRS.
+TC-AZ-423,Store Manager opening user-management URL is denied,Admin – Store Manager,Store Manager Scope,Security,High,Yes,UI functional,High,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Direct URL,1. Type user-management URL,"• Access denied/redirect
+• no data",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,424,Requirement marked Inferred in SRS.
+TC-AZ-424,Store Manager API call to admin-user management is forbidden,Admin – Store Manager,Store Manager Scope,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Store Manager token,1. Call admin-user creation route,"• HTTP 403
+• no user created",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,425,Requirement marked Inferred in SRS.
+TC-AZ-425,Store Manager cannot elevate own role,Admin – Store Manager,Store Manager Scope,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,role = SUPER_ADMIN,1. Send role change for own account,"• HTTP 403
+• role unchanged",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,426,Requirement marked Inferred in SRS.
+TC-AZ-426,Store Manager session survives page reload within token validity,Admin – Store Manager,Store Manager Scope,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager,Logged in,"1. Reload the admin dashboard
+2. Open Orders","• Still signed in
+• no re-login prompt",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,427,Requirement marked Inferred in SRS.
+TC-AZ-427,Admin order details show the ordering customer's identity,Admin – Store Manager,Store Manager Scope,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app running (localhost:3001 or Vercel); API reachable; database seeded; logged in as Store Manager; order exists,Order by known customer,1. Open order details,Customer name/email associated with the order is displayed,FR-ADM-04,Repeatable user flow with deterministic assertions,Admin module,428,Customer fields shown are Inferred
+TC-AZ-431,Super Admin logs in to the admin dashboard,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; Super Admin account exists,Super Admin credentials,"1. Open admin login
+2. Submit credentials","• Login succeeds
+• full navigation shown",FR-ADM-02,Repeatable user flow with deterministic assertions,Admin module,432,
+TC-AZ-432,Super Admin sees administrative user management,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin,Super Admin session,1. Open navigation,Admin users/roles area visible in addition to catalogue and orders,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,433,Requirement marked Inferred in SRS.
+TC-AZ-433,Super Admin lists administrative users,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin; at least two admin accounts,Admin accounts,1. Open Admin Users,List shows each admin with name/email and role,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,434,Requirement marked Inferred in SRS.
+TC-AZ-434,Super Admin creates a Store Manager account,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin,"New email, role Store Manager","1. Open Create Admin User
+2. Fill form with role Store Manager
+3. Save","• User created with Store Manager role
+• can log in",FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,435,Requirement marked Inferred in SRS. Field names to be confirmed
+TC-AZ-435,Super Admin creates another Super Admin account,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin,"New email, role Super Admin",1. Create user with role Super Admin,User created with Super Admin role,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,436,Requirement marked Inferred in SRS.
+TC-AZ-436,Create admin user with duplicate email,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,email already used,1. Create administrative user with: email already used,"• Rejected with duplicate error
+• no second record",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,437,Requirement marked Inferred in SRS.
+TC-AZ-437,Create admin user with invalid email format,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,"email = ""abc""","1. Create administrative user with: email = ""abc""",Validation error,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,438,Requirement marked Inferred in SRS.
+TC-AZ-438,Create admin user without role,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,role not selected,1. Create administrative user with: role not selected,Role required error,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,439,Requirement marked Inferred in SRS.
+TC-AZ-439,Create admin user with unsupported role value via API,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,"role = ""OWNER""","1. Create administrative user with: role = ""OWNER""","• HTTP 400
+• no user created",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,440,Requirement marked Inferred in SRS.
+TC-AZ-440,Create admin user with customer role via admin form,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,role = Customer,1. Create administrative user with: role = Customer,"• Not offered in form
+• API rejects unless permitted by schema",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,441,Requirement marked Inferred in SRS.
+TC-AZ-441,Create admin user with empty password,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,password empty,1. Create administrative user with: password empty,Password required error,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,442,Requirement marked Inferred in SRS.
+TC-AZ-442,Create admin user with HTML in name,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,<script>1</script>,1. Create administrative user with: <script>1</script>,"• Stored as text
+• escaped on display",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,443,Requirement marked Inferred in SRS.
+TC-AZ-443,Create admin user with empty body,Admin – Super Admin / RBAC,Administrative User Management,Negative,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin,{},1. Create administrative user with: {},HTTP 400 with all missing fields listed,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,444,Requirement marked Inferred in SRS.
+TC-AZ-444,Super Admin changes Store Manager to Super Admin,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin; Store Manager exists,SM -> SA,"1. Edit user role
+2. Save
+3. Log in as that user",User now has Super Admin permissions,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,445,Requirement marked Inferred in SRS.
+TC-AZ-445,Super Admin changes Super Admin to Store Manager,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin; second Super Admin exists,SA -> SM,"1. Edit role
+2. Save
+3. Log in as that user",User loses user-management access,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,446,Requirement marked Inferred in SRS.
+TC-AZ-446,Role change takes effect for already-issued tokens,Admin – Super Admin / RBAC,Administrative User Management,Edge,High,Candidate,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin; target user logged in,Target user holds existing JWT,"1. Demote user
+2. Target user keeps using old session","• Permissions follow the stored role on next request (or after re-login per design)
+• no lingering elevated access beyond token expiry",FR-ADM-06,Request/response contract with fixed inputs; fast and stable (design needs setup/tooling work),Admin module,447,Requirement marked Inferred in SRS. Token refresh model not defined in SRS
+TC-AZ-447,Super Admin edits administrative user name,Admin – Super Admin / RBAC,Administrative User Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app and API running; database seeded; logged in as Super Admin,New name,"1. Edit name
+2. Save",Change persisted,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,448,Requirement marked Inferred in SRS.
+TC-AZ-448,Super Admin deletes/deactivates a Store Manager,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin; Store Manager exists,Target SM,"1. Delete or deactivate
+2. Confirm
+3. Target tries to log in","• Account removed/disabled
+• login fails",FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,449,Requirement marked Inferred in SRS. Delete vs deactivate to be confirmed
+TC-AZ-449,Deleted admin's existing token is rejected,Admin – Super Admin / RBAC,Administrative User Management,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; logged in as Super Admin; target logged in,Token of deleted admin,"1. Delete admin
+2. Use their token on admin API",HTTP 401/403,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,450,Requirement marked Inferred in SRS.
+TC-AZ-450,Super Admin cannot delete their own account,Admin – Super Admin / RBAC,Administrative User Management,Edge,High,Candidate,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin,Own account,1. Attempt to delete self,"• Blocked with message
+• account remains",FR-ADM-05,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,451,Inferred safeguard; confirm with stakeholders
+TC-AZ-451,Last remaining Super Admin cannot be demoted or removed,Admin – Super Admin / RBAC,Administrative User Management,Edge,High,Candidate,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin; only one Super Admin,Single Super Admin,"1. Attempt to demote self
+2. Attempt to delete self","• Operation blocked
+• system retains at least one Super Admin",FR-ADM-05,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,452,Inferred safeguard; confirm
+TC-AZ-454,Admin user list excludes customers,Admin – Super Admin / RBAC,Administrative User Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app and API running; database seeded; logged in as Super Admin; customers and admins exist,Mixed users,1. Open Admin Users,Only administrative accounts appear,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,455,Requirement marked Inferred in SRS.
+TC-AZ-455,Admin role selector offers only defined administrative roles,Admin – Super Admin / RBAC,Administrative User Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app and API running; database seeded; logged in as Super Admin,Role dropdown,"1. Open create/edit form
+2. Read options",Options include Store Manager and Super Admin (at least two roles),FR-ADM-02,Repeatable user flow with deterministic assertions,Admin module,456,
+TC-AZ-456,Seeded data contains both Store Manager and Super Admin accounts,Admin – Super Admin / RBAC,Administrative User Management,Database,High,Yes,UI functional,High,Playwright,Fresh DB after db:seed,Seed output,"1. Run seed
+2. Query users by role",At least one account for each administrative role exists (if seeded),FR-ADM-02,Repeatable user flow with deterministic assertions,Admin module,457,Seeding of admin accounts is Inferred; confirm in seed script
+TC-AZ-457,Super Admin can manage products like a Store Manager,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; logged in as Super Admin,"Create, edit, delete product",1. Perform CRUD cycle,All operations succeed,FR-ADM-03,Repeatable user flow with deterministic assertions,Admin module,458,Requirement marked Inferred in SRS.
+TC-AZ-458,Admin user list refreshes after a new user is created,Admin – Super Admin / RBAC,Administrative User Management,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app and API running; database seeded; logged in as Super Admin,New admin user,"1. Create admin user
+2. Return to list",New user appears in the list without manual reload,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,459,Requirement marked Inferred in SRS.
+TC-AZ-462,Role matrix – attempt to create a product,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: POST product creation route","1. Call POST product creation route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 201/200
+• Super Admin 201/200
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,463,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-463,Role matrix – attempt to edit a product,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: PUT/PATCH product route","1. Call PUT/PATCH product route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,464,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-464,Role matrix – attempt to publish a product,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: publish action","1. Call publish action with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,465,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-465,Role matrix – attempt to delete a product,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: DELETE product route","1. Call DELETE product route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200/204
+• Super Admin 200/204
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,466,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-466,Role matrix – attempt to create a category,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: POST category route","1. Call POST category route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200/201
+• Super Admin 200/201
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,467,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-467,Role matrix – attempt to delete a category,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: DELETE category route","1. Call DELETE category route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200/204
+• Super Admin 200/204
+• data changes only for permitted roles",FR-ADM-03,Request/response contract with fixed inputs; fast and stable,Admin module,468,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-468,Role matrix – attempt to list all orders,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: admin orders list route","1. Call admin orders list route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-04,Request/response contract with fixed inputs; fast and stable,Admin module,469,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-469,Role matrix – attempt to update an order status,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: order status update route","1. Call order status update route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 200
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-04,Request/response contract with fixed inputs; fast and stable,Admin module,470,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-470,Role matrix – attempt to list administrative users,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: admin users list route","1. Call admin users list route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 403
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,471,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-471,Role matrix – attempt to create an administrative user,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: admin user creation route","1. Call admin user creation route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 403
+• Super Admin 201/200
+• data changes only for permitted roles",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,472,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-472,Role matrix – attempt to change an administrative user's role,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: role update route","1. Call role update route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 403
+• Super Admin 200
+• data changes only for permitted roles",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,473,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-473,Role matrix – attempt to delete an administrative user,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,"Admin app and API running; database seeded; tokens for Customer, Store Manager and Super Admin; no token for Anonymous","Roles: Anonymous, Customer, Store Manager, Super Admin; target: admin user delete route","1. Call admin user delete route with no token
+2. Call with Customer token
+3. Call with Store Manager token
+4. Call with Super Admin token
+5. Record each status","• Anonymous 401
+• Customer 403
+• Store Manager 403
+• Super Admin 200/204
+• data changes only for permitted roles",FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,474,Requirement marked Inferred in SRS. Expected statuses derived from FR-ADM-06 role rules; confirm exact codes
+TC-AZ-474,Customer token is rejected by admin dashboard login,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded,Customer credentials,1. Log in on admin app as a Customer,Login denied or session unusable for admin areas,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,475,Requirement marked Inferred in SRS.
+TC-AZ-475,Customer reusing storefront token against admin API,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded,Customer JWT,1. Call admin orders list with Customer JWT,"• HTTP 403
+• no data",FR-ADM-06,Request/response contract with fixed inputs; fast and stable,Admin module,476,Requirement marked Inferred in SRS.
+TC-AZ-476,Admin UI route guard for Store Manager on restricted pages,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded; Store Manager session,Restricted URLs,1. Open each restricted admin URL directly,"• Access denied or redirect for each
+• no restricted content flashes",FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,477,Requirement marked Inferred in SRS.
+TC-AZ-477,Hidden menu items are also enforced on the server,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; Store Manager token,Hidden function API,1. Call the API behind a hidden menu item,"• 403
+• UI hiding is not the only control",FR-ADM-06,Request/response contract with fixed inputs; fast and stable,Admin module,478,Requirement marked Inferred in SRS.
+TC-AZ-478,Request payload cannot override role to gain privileges,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,Medium,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; Store Manager token,role=SUPER_ADMIN in body of profile update,1. Send profile update containing role field,"• Role field ignored/rejected
+• role unchanged",FR-ADM-06,Request/response contract with fixed inputs; fast and stable,Admin module,479,Requirement marked Inferred in SRS.
+TC-AZ-479,Unauthenticated visitor opening admin dashboard URL is redirected to admin login,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,UI functional,High,Playwright,Admin app and API running; database seeded,No session,1. Open admin dashboard URL,Redirect to admin login,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,480,Requirement marked Inferred in SRS.
+TC-AZ-480,Role stored in token matches role in database after login,Admin – Super Admin / RBAC,RBAC Matrix,Integration,Medium,Yes,API automation,Medium,Postman/Newman or Playwright API testing,Admin app and API running; database seeded,Store Manager account,"1. Log in
+2. Decode token
+3. Compare to DB role",Role values consistent,FR-ADM-02,Request/response contract with fixed inputs; fast and stable,Admin module,481,
+TC-AZ-481,Role-restricted error messages do not leak information,Admin – Super Admin / RBAC,RBAC Matrix,Security,Medium,Yes,API automation,Medium,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; Store Manager session,Forbidden call,1. Trigger 403,"• Message is generic
+• does not reveal internal policy or data",NFR-04,Request/response contract with fixed inputs; fast and stable,Admin module,482,Requirement marked Inferred in SRS.
+TC-AZ-482,Admin pages hide actions the role cannot perform,Admin – Super Admin / RBAC,RBAC Matrix,Functional,Medium,Yes,UI functional,Medium,Playwright,Admin app and API running; database seeded; Store Manager session,Buttons,"1. Open product list
+2. Open order list",No buttons for forbidden actions,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,483,Requirement marked Inferred in SRS.
+TC-AZ-483,Customer in storefront does not see admin links,Admin – Super Admin / RBAC,RBAC Matrix,Security,Medium,Yes,UI functional,Medium,Playwright,Customer logged in on storefront,Customer session,1. Inspect storefront navigation,No links to admin application,FR-ADM-06,Repeatable user flow with deterministic assertions,Admin module,484,Requirement marked Inferred in SRS.
+TC-AZ-484,Role escalation via mass-assignment on registration,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Customer registration API,payload with role=SUPER_ADMIN,"1. POST registration with role field
+2. Log in
+3. Call admin route","• Account created as Customer only
+• admin route returns 403",FR-ADM-06,Request/response contract with fixed inputs; fast and stable,Admin module,485,Requirement marked Inferred in SRS.
+TC-AZ-485,Admin accounts cannot be created through public registration,Admin – Super Admin / RBAC,RBAC Matrix,Security,High,Yes,API automation,High,Postman/Newman or Playwright API testing,Customer registration API,Registration request,1. Attempt to create admin via public registration,Only Customer accounts are produced,FR-ADM-05,Request/response contract with fixed inputs; fast and stable,Admin module,486,Requirement marked Inferred in SRS.
+TC-AZ-487,Seed-created admin passwords are not in plain text,Admin – Super Admin / RBAC,RBAC Matrix,Database,High,Yes,UI functional,Medium,Playwright,Seeded database,users table,1. Inspect password column for seeded admins,"Stored as hash, not plain text",NFR-03,Repeatable user flow with deterministic assertions,Admin module,488,Inferred; confirm hashing implementation
+TC-AZ-489,Direct API access to another admin's record by ID by Store Manager,Admin – Super Admin / RBAC,RBAC Matrix,Security,Medium,Yes,API automation,Medium,Postman/Newman or Playwright API testing,Admin app and API running; database seeded; Store Manager token,Other admin's ID,1. GET admin user by ID,"• 403
+• no profile data",FR-ADM-06,Request/response contract with fixed inputs; fast and stable,Admin module,490,Requirement marked Inferred in SRS.
+TC-AZ-491,Changed role persists after API restart,Admin – Super Admin / RBAC,Administrative User Management,Database,Medium,Candidate,UI functional,Medium,Playwright,Admin app and API running; logged in as Super Admin,Role change SM -> SA,"1. Change role
+2. Restart API
+3. Log in as that user",Role remains Super Admin,FR-ADM-05,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin module,492,Requirement marked Inferred in SRS.
+TC-AZ-494,Newly created Super Admin can log in immediately,Admin – Super Admin / RBAC,Administrative User Management,Functional,High,Yes,UI functional,High,Playwright,Admin app and API running; logged in as Super Admin,New SA credentials,"1. Create SA
+2. Log out
+3. Log in with new credentials",Login succeeds and user-management area is available,FR-ADM-05,Repeatable user flow with deterministic assertions,Admin module,495,Requirement marked Inferred in SRS.
+TC-AZ-564,E2E: Super Admin creates Store Manager who manages products,Integration / End-to-End,Super Admin Flows,End-to-End,High,Yes,UI end-to-end,High,Playwright,"Customer app, Admin app, API, PostgreSQL and Redis running; database seeded",New Store Manager,"1. Super Admin creates SM
+2. Log out
+3. Log in as SM
+4. Create product
+5. Open users page","• Product creation works
+• user management denied",FR-ADM-05,High-value cross-application flow repeated every regression cycle,Super Admin E2E,565,Requirement marked Inferred in SRS.
+TC-AZ-565,E2E: role downgrade removes capability,Integration / End-to-End,Super Admin Flows,End-to-End,High,Yes,UI end-to-end,High,Playwright,"Customer app, Admin app, API, PostgreSQL and Redis running; database seeded",SA user downgraded,"1. Super Admin demotes second SA
+2. That user logs in again
+3. Opens users page","• Access denied
+• product features remain",FR-ADM-05,High-value cross-application flow repeated every regression cycle,Super Admin E2E,566,Requirement marked Inferred in SRS.
+TC-AZ-566,E2E: removed admin cannot continue working,Integration / End-to-End,Super Admin Flows,End-to-End,High,Yes,UI end-to-end,High,Playwright,"Customer app, Admin app, API, PostgreSQL and Redis running; database seeded",Active SM,"1. SA deletes SM
+2. SM reloads admin and tries action","• Action rejected
+• SM redirected to login",FR-ADM-05,High-value cross-application flow repeated every regression cycle,Super Admin E2E,567,Requirement marked Inferred in SRS.
+TC-AZ-643,Admin routes require authentication on every verb,Security,Authorization & Data Exposure,Security,High,Yes,Security (API/DAST),High,API automation (Newman/Playwright API) + OWASP ZAP baseline,"API and apps running; test accounts for Customer, Store Manager, Super Admin","GET, POST, PUT, PATCH, DELETE without token",1. Call each admin route with each verb anonymously,All return 401,FR-ADM-06,Attack payloads are scripted and deterministic; guards against security regressions,Admin-specific security flow,644,Requirement marked Inferred in SRS.
+TC-AZ-648,Admin app cannot be framed by other sites,Security,"Transport, Headers & CORS",Security,Medium,Candidate,Security (API/DAST),Medium,API automation (Newman/Playwright API) + OWASP ZAP baseline,Deployed admin,Third-party page with iframe,1. Embed admin URL in an iframe,Framing blocked or documented,FR-ADM-01,Attack payloads are scripted and deterministic; guards against security regressions (design needs setup/tooling work),Admin-specific security flow,649,
+TC-AZ-658,Admin brute force against Super Admin account,Security,Input Limits & Abuse,Security,Medium,Candidate,Security (API/DAST),Medium,API automation (Newman/Playwright API) + OWASP ZAP baseline,"API and apps running; test accounts for Customer, Store Manager, Super Admin",Repeated wrong passwords,1. Attempt repeated logins on admin,"• Behaviour recorded
+• admin not locked out incorrectly
+• API stable",FR-ADM-06,Attack payloads are scripted and deterministic; guards against security regressions (design needs setup/tooling work),Admin-specific security flow,659,Requirement marked Inferred in SRS.
+TC-AZ-662,Admin product list with drafts is not served from public cache,Security,Authorization & Data Exposure,Security,High,Yes,Security (API/DAST),High,API automation (Newman/Playwright API) + OWASP ZAP baseline,API and apps running; test accounts for each role; Redis enabled,Draft product,"1. Call admin list as admin
+2. Call public list anonymously",Anonymous list never contains draft products,FR-API-04,Attack payloads are scripted and deterministic; guards against security regressions,Admin-specific security flow,663,
+TC-AZ-711,Admin app at 768px tablet width,UI / Responsive / Accessibility,Responsive Layout,UI,Medium,Candidate,UI functional,Medium,Playwright,Customer and Admin apps running,"Admin app, viewport 768 x 1024","1. Open Admin app, viewport 768 x 1024
+2. Check layout of the main pages (storefront: home, catalogue, details, cart, checkout; admin: products, orders, users)","• Navigation collapsible
+• tables scroll or reflow",NFR-09,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin UI target,712,Requirement marked Inferred in SRS.
+TC-AZ-712,Admin app at 1280px desktop width,UI / Responsive / Accessibility,Responsive Layout,UI,Medium,Candidate,UI functional,Medium,Playwright,Customer and Admin apps running,"Admin app, viewport 1280 x 800","1. Open Admin app, viewport 1280 x 800
+2. Check layout of the main pages (storefront: home, catalogue, details, cart, checkout; admin: products, orders, users)",Sidebar and tables display correctly,NFR-09,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin UI target,713,Requirement marked Inferred in SRS.
+TC-AZ-713,Admin app at 375px mobile width,UI / Responsive / Accessibility,Responsive Layout,UI,Medium,Candidate,UI functional,Medium,Playwright,Customer and Admin apps running,"Admin app, viewport 375 x 812","1. Open Admin app, viewport 375 x 812
+2. Check layout of the main pages (storefront: home, catalogue, details, cart, checkout; admin: products, orders, users)","• Core actions possible
+• no clipped controls",NFR-09,Repeatable user flow with deterministic assertions (design needs setup/tooling work),Admin UI target,714,Requirement marked Inferred in SRS.
+TC-AZ-732,Automated accessibility scan (axe) on admin,UI / Responsive / Accessibility,Accessibility,Accessibility,Medium,Candidate,Accessibility scan,Medium,Playwright + axe-core,Customer and Admin apps running,"axe-core on product, order, user pages","1. axe-core on product, order, user pages","No critical violations, or issues logged",NFR-09,Rule-based checks repeat cheaply on every build (design needs setup/tooling work),Admin UI target,733,"Requirement marked Inferred in SRS. Accessibility standards level (e.g., WCAG AA) is not stated in SRS; used as a reference baseline"

@@ -66,7 +66,7 @@ export default function OrdersPage() {
                 Orders Placed on this Device
               </h2>
               <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 max-w-xl">
-                As a guest, orders placed in this browser session appear below. You can also look up any order placed with your email address.
+                As a guest, orders placed in this browser session appear below. Sign in to track shipments and sync orders across devices.
               </p>
             </div>
             <Link
@@ -165,7 +165,7 @@ export default function OrdersPage() {
                     View Order Details <ChevronRight size={14} />
                   </Link>
 
-                  {order.trackingToken && (
+                  {isAuthenticated && order.trackingToken && (
                     <Link
                       href={`/track-order/${order.trackingToken}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-border)] transition-colors"
@@ -181,7 +181,8 @@ export default function OrdersPage() {
         )}
       </div>
 
-      {/* Guest Order Lookup Box */}
+      {/* Order Lookup Box (Authenticated Users Only) */}
+      {isAuthenticated && (
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent)]">
@@ -244,6 +245,7 @@ export default function OrdersPage() {
           </div>
         </form>
       </div>
+      )}
     </div>
   );
 }

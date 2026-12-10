@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ArrowLeft, Plus, Trash2, X, Wand2, Package, Check } from "lucide-react";
 import ImageUploader from "@/components/ui/ImageUploader";
+import { toast } from "@/stores/toast.store";
 
 interface AttributeTemplate {
   id: string;
@@ -471,7 +472,7 @@ export default function ProductForm({
                             setForm(f => ({ ...f, categoryId: res.data.id }));
                             setIsCreatingCategory(false);
                             setNewCategoryName("");
-                          }).catch(err => alert(err.message));
+                          }).catch(err => toast.error(err.message));
                         }
                       } else if (e.key === "Escape") {
                         setIsCreatingCategory(false);
@@ -494,7 +495,7 @@ export default function ProductForm({
                           setForm(f => ({ ...f, categoryId: res.data.id }));
                           setIsCreatingCategory(false);
                           setNewCategoryName("");
-                        }).catch(err => alert(err.message));
+                        }).catch(err => toast.error(err.message));
                       }
                     }}
                     className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-accent)] text-white hover:bg-black transition-colors"

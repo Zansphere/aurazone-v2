@@ -1,25 +1,67 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useAuthStore } from "@/stores/auth.store";
 import { getOrderStatusMeta, ORDER_LIFECYCLE_STEPS } from "@/lib/order-status";
 import { calculateGstBreakdown, formatCurrency } from "@/lib/tax";
-import { Package, Truck, Check, MapPin, Search, X } from "lucide-react";
+import { Package, Truck, Check, MapPin, Search, X, LogIn } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "@/stores/toast.store";
 
 export default function TrackOrderPage() {
   const { token } = useParams() as { token?: string };
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
   const [searchToken, setSearchToken] = useState("");
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      router.replace(token ? `/login?redirect=/track-order/${token}` : "/login?redirect=/track-order");
+    }
+  }, [isAuthLoading, isAuthenticated, token, router]);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["track-order", token],
     queryFn: () => api.get<any>(`/orders/track/${token}`),
-    enabled: !!token,
+    enabled: !!token && isAuthenticated,
     retry: false,
   });
+
+  if (isAuthLoading) {
+    return (
+      <div className="section-container py-12 max-w-3xl mx-auto space-y-6">
+        <div className="h-32 shimmer rounded-xl" />
+        <div className="h-64 shimmer rounded-xl" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="section-container py-16 max-w-md mx-auto text-center space-y-4">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+          <LogIn size={24} />
+        </div>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Sign in required</h1>
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          Please sign in to your AuraZone account to view order tracking details.
+        </p>
+        <Link
+          href={token ? `/login?redirect=/track-order/${token}` : "/login?redirect=/track-order"}
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors"
+        >
+          <LogIn size={14} /> Sign In
+        </Link>
+      </div>
+    );
+  }
 
   if (!token) {
     return (
@@ -77,14 +119,17 @@ export default function TrackOrderPage() {
   // Accurate 18% inclusive GST
   const gst = calculateGstBreakdown(Number(order.totalAmount));
 
-  const handleCancelOrder = async () => {
-    if (!confirm("Are you sure you want to cancel this order?")) return;
+  const handleConfirmCancelOrder = async () => {
+    setIsCancelling(true);
     try {
-      await api.post(`/orders/${order.id}/cancel`, { trackingToken: token });
-      alert("Order cancelled successfully");
-      window.location.reload();
+      await api.post(`/orders/${order.id}/cancel`, {});
+      toast.success("Order cancelled successfully");
+      await queryClient.invalidateQueries({ queryKey: ["track-order", token] });
+      await queryClient.invalidateQueries({ queryKey: ["my-orders"] });
     } catch (err: any) {
-      alert(err.message || "Failed to cancel order");
+      toast.error(err?.message || "Failed to cancel order");
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -108,13 +153,25 @@ export default function TrackOrderPage() {
         </div>
         {["PENDING", "RECEIVED"].includes(order.status) && (
           <button 
-            onClick={handleCancelOrder}
-            className="rounded-lg border border-red-200 bg-red-50 text-red-600 px-4 py-2 text-xs font-semibold hover:bg-red-100 transition-colors"
+            onClick={() => setConfirmCancelOpen(true)}
+            disabled={isCancelling}
+            className="rounded-lg border border-red-200 bg-red-50 text-red-600 px-4 py-2 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
           >
-            Cancel Order
+            {isCancelling ? "Cancelling..." : "Cancel Order"}
           </button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmCancelOpen}
+        onOpenChange={setConfirmCancelOpen}
+        title="Cancel Order"
+        description={`Are you sure you want to cancel order ${order.orderNumber}?`}
+        confirmLabel="Cancel Order"
+        variant="danger"
+        isLoading={isCancelling}
+        onConfirm={handleConfirmCancelOrder}
+      />
 
       {/* Status Tracker with Completed, Current, and Pending distinction */}
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 md:p-8">

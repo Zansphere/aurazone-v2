@@ -15,6 +15,7 @@ import {
   Ban,
   ExternalLink,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface VariantAttribute {
   key: string;
@@ -64,6 +65,10 @@ export default function InventoryPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "low" | "out">("all");
   const [page, setPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [bulkZeroTarget, setBulkZeroTarget] = useState<{
+    productId: string;
+    message: string;
+  } | null>(null);
   const [editQty, setEditQty] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -120,8 +125,7 @@ export default function InventoryPage() {
       totalReserved > 0
         ? `Set all ${product.variants.length} variant(s) of "${product.name}" to 0? This will also release ${totalReserved} reserved unit(s) in active carts.`
         : `Set all ${product.variants.length} variant(s) of "${product.name}" to 0 stock?`;
-    if (!window.confirm(msg)) return;
-    bulkZeroMutation.mutate(product.id);
+    setBulkZeroTarget({ productId: product.id, message: msg });
   };
 
   const handleExportInventory = async () => {
@@ -635,6 +639,21 @@ export default function InventoryPage() {
           </div>
         ) : null}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(bulkZeroTarget)}
+        onOpenChange={(open) => {
+          if (!open) setBulkZeroTarget(null);
+        }}
+        title="Set Stock to 0"
+        description={bulkZeroTarget?.message ?? ""}
+        confirmLabel="Set to 0"
+        variant="warning"
+        isLoading={bulkZeroMutation.isPending}
+        onConfirm={() => {
+          if (bulkZeroTarget) bulkZeroMutation.mutate(bulkZeroTarget.productId);
+        }}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
@@ -50,6 +51,7 @@ export default function OrderDetailPage() {
   const orderId = params.orderId as string;
   const queryClient = useQueryClient();
   const [transitionError, setTransitionError] = useState("");
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "order", orderId],
@@ -88,10 +90,8 @@ export default function OrderDetailPage() {
     if (nextStatus === order.status) return;
 
     if (nextStatus === "CANCELLED") {
-      const confirmed = window.confirm(
-        `Are you sure you want to cancel order ${order.orderNumber}?\n\nThis will automatically restock ${order.items?.length ?? 0} items back into available inventory.`
-      );
-      if (!confirmed) return;
+      setConfirmCancelOpen(true);
+      return;
     }
 
     updateStatusMutation.mutate(nextStatus);
@@ -325,6 +325,17 @@ export default function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmCancelOpen}
+        onOpenChange={setConfirmCancelOpen}
+        title="Cancel Order"
+        description={`Are you sure you want to cancel order ${order.orderNumber}? This will automatically restock ${order.items?.length ?? 0} item(s) back into available inventory.`}
+        confirmLabel="Cancel Order"
+        variant="danger"
+        isLoading={updateStatusMutation.isPending}
+        onConfirm={() => updateStatusMutation.mutate("CANCELLED")}
+      />
     </div>
   );
 }

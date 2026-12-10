@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import {
   Store, Package, ShoppingCart, Users,
-  TrendingUp, ArrowUpRight, ArrowDownRight, Clock
+  TrendingUp, ArrowUpRight, ArrowDownRight, Clock, AlertTriangle, RefreshCw
 } from "lucide-react";
 
 interface DashboardData {
@@ -37,7 +37,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin", "dashboard"],
     queryFn: () => api.get<DashboardData>("/admin/dashboard"),
   });
@@ -83,6 +83,24 @@ export default function DashboardPage() {
         <p className="page-label">Overview</p>
         <h1 className="page-title">Dashboard</h1>
       </div>
+
+      {isError && (
+        <div className="card p-4 border-red-500/30 bg-red-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm text-red-400">
+            <AlertTriangle size={18} className="shrink-0" />
+            <span>
+              {(error as Error)?.message || "Failed to load dashboard data. Please check your connection."}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="btn-secondary text-xs flex items-center gap-1.5 shrink-0"
+          >
+            <RefreshCw size={13} /> Retry
+          </button>
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

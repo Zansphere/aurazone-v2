@@ -12,6 +12,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
 import { useCouponStore } from "@/stores/coupon.store";
 import { AuthGate } from "@/components/providers/AuthGate";
+import { toast } from "@/stores/toast.store";
 
 function CheckoutContent() {
   const router = useRouter();
@@ -173,7 +174,7 @@ function CheckoutContent() {
     },
     onError: (err: any) => {
       setIsPaymentGatewayOpen(false);
-      alert("Payment verification failed: " + err.message);
+      toast.error("Payment verification failed: " + err.message);
     }
   });
 
@@ -189,7 +190,7 @@ function CheckoutContent() {
       if (typeof (window as any).Razorpay !== "function") {
         setIsPaymentGatewayOpen(false);
         rollbackOrder();
-        alert("Payment gateway is still loading or blocked. Please try again.");
+        toast.error("Payment gateway is still loading or blocked. Please try again.");
         return;
       }
 
@@ -237,14 +238,14 @@ function CheckoutContent() {
         rzp.on('payment.failed', function () {
           setIsPaymentGatewayOpen(false);
           rollbackOrder();
-          alert("Payment failed. Please try again.");
+          toast.error("Payment failed. Please try again.");
         });
         rzp.open();
       } catch (err) {
         setIsPaymentGatewayOpen(false);
         rollbackOrder();
         console.error("Failed to open Razorpay modal:", err);
-        alert("Could not open payment gateway. Please try again.");
+        toast.error("Could not open payment gateway. Please try again.");
       }
     },
     onError: (err: any, variables) => {
@@ -252,7 +253,7 @@ function CheckoutContent() {
       api.post(`/orders/${variables.orderId}/fail-payment`)
         .then(() => fetchCart())
         .catch(console.error);
-      alert("Failed to initialize payment gateway: " + err.message);
+      toast.error("Failed to initialize payment gateway: " + err.message);
     }
   });
 
@@ -276,7 +277,7 @@ function CheckoutContent() {
     },
     onError: (err: any) => {
       setIsPaymentGatewayOpen(false);
-      alert(err?.message || "Failed to place order. Please try again.");
+      toast.error(err?.message || "Failed to place order. Please try again.");
     }
   });
 
@@ -357,6 +358,15 @@ function CheckoutContent() {
 
   const isGuest = !isAuthenticated;
   const showAddressForm = isGuest || isAddingNew || addresses.length === 0;
+
+  useEffect(() => {
+    if (!showAddressForm && addresses.length > 0 && !selectedAddressId) {
+      const defaultAddr = addresses.find((a: any) => a.isDefault) ?? addresses[0];
+      if (defaultAddr?.id) {
+        setSelectedAddressId(defaultAddr.id);
+      }
+    }
+  }, [showAddressForm, addresses, selectedAddressId]);
   
   const isAddressValid = Boolean(
     addressForm.name.trim().length >= 2 &&
@@ -377,14 +387,14 @@ function CheckoutContent() {
 
   const handlePlaceOrder = () => {
     if (hasUnavailableItems) {
-      alert("Some items in your cart are no longer available. Please update your cart before placing an order.");
+      toast.error("Some items in your cart are no longer available. Please update your cart before placing an order.");
       return;
     }
     if (showAddressForm) {
       const isValid = validateAllAddressFields();
       if (!isValid) return;
     } else if (!selectedAddressId) {
-      alert("Please select a delivery address.");
+      toast.error("Please select a delivery address.");
       return;
     }
 

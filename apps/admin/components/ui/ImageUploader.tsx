@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { Upload, X, GripVertical, ImageIcon, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { toast } from "@/stores/toast.store";
 
 interface UploadedImage {
   id?: string;
@@ -38,11 +39,11 @@ export default function ImageUploader({
     // Validate type
     const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!allowed.includes(file.type)) {
-      alert("Only JPEG, PNG, WebP, and GIF images are allowed.");
+      toast.error("Only JPEG, PNG, WebP, and GIF images are allowed.");
       return null;
     }
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size must be under 5MB.");
+      toast.error("File size must be under 5MB.");
       return null;
     }
 
@@ -64,7 +65,7 @@ export default function ImageUploader({
       return res.data.publicUrl;
     } catch (err: any) {
       console.error("Upload failed:", err);
-      alert(`Upload failed: ${err.message}`);
+      toast.error(`Upload failed: ${err.message}`);
       return null;
     }
   }, []);

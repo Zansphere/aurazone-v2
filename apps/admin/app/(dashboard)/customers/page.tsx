@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { toast } from "@/stores/toast.store";
 import {
   Users, Search, Mail, Phone, ShoppingCart,
   CheckCircle, XCircle, Clock, Download,
@@ -35,7 +36,7 @@ export default function CustomersPage() {
     try {
       await api.download("/admin/export/customers", "aurazone_customers_export.csv");
     } catch (err: any) {
-      alert(err.message || "Failed to export customers CSV");
+      toast.error(err.message || "Failed to export customers CSV");
     }
   };
 

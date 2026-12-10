@@ -10,6 +10,7 @@ import * as orderService from "../../../services/order.service.js";
 import { getAvailableNextStatuses } from "../../../services/orderStateMachine.js";
 import * as attrTemplateService from "../../../services/attributeTemplate.service.js";
 import * as auditLogService from "../../../services/auditLog.service.js";
+import adminImportRoutes from "./import.routes.js";
 import { createStaffNotification } from "../../../services/notification.service.js";
 import { prisma, Prisma, OrderStatus, OrderShipmentStatus } from "@aurazone/database";
 
@@ -17,6 +18,8 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
   // All admin routes require authentication + admin or store manager role
   fastify.addHook("preHandler", authenticate);
   fastify.addHook("preHandler", requireRole("SUPER_ADMIN", "STORE_MANAGER"));
+
+  await fastify.register(adminImportRoutes, { prefix: "/imports" });
 
   // ╔═══════════════════════════════════════════════════════════════╗
   // ║  GLOBAL ADMIN SEARCH                                         ║
@@ -293,12 +296,23 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
+  const invalidateCategoryCache = async () => {
+    if (!fastify.redis) return;
+    try {
+      const keys = await fastify.redis.keys("cache:categories:*");
+      if (keys.length > 0) await fastify.redis.del(...keys);
+    } catch {
+      // Non-blocking
+    }
+  };
+
   fastify.post("/categories", async (request, reply) => {
     const parsed = categorySchema.safeParse(request.body);
     if (!parsed.success) return sendError(reply, formatZodError(parsed.error), 400);
     try {
       await assertStoreAccess(request.user!, parsed.data.storeId);
       const category = await categoryService.createCategory(parsed.data, request.user!.userId);
+      await invalidateCategoryCache();
       return sendSuccess(reply, category, 201);
     } catch (err: unknown) {
       return handleRouteError(reply, err);
@@ -313,6 +327,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
       const existing = await categoryService.getCategoryById(id);
       await assertStoreAccess(request.user!, existing.store?.id);
       const category = await categoryService.updateCategory(id, parsed.data, request.user!.userId);
+      await invalidateCategoryCache();
       return sendSuccess(reply, category);
     } catch (err: unknown) {
       return handleRouteError(reply, err);
@@ -325,6 +340,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
       const existing = await categoryService.getCategoryById(id);
       await assertStoreAccess(request.user!, existing.store?.id);
       await categoryService.deleteCategory(id, request.user!.userId);
+      await invalidateCategoryCache();
       return sendSuccess(reply, { message: "Category deleted" });
     } catch (err: unknown) {
       return handleRouteError(reply, err);

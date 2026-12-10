@@ -66,7 +66,7 @@ jobs:
             pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:generate
             pnpm exec dotenv -e .env -- pnpm --filter @aurazone/database db:migrate
             pnpm exec dotenv -e .env -- pnpm build
-            pm2 startOrReload ecosystem.config.js --update-env
+            pm2 restart aurazone-test-api aurazone-test-admin aurazone-test-customer --update-env
 
       - name: Wait for test.aurazone.shop health
         run: |

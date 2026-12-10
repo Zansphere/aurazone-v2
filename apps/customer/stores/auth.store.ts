@@ -21,6 +21,7 @@ interface AuthState {
   signup: (email: string, password: string, fullName?: string) => Promise<void>;
   logout: () => Promise<void>;
   fetchUser: () => Promise<void>;
+  setUser: (user: User | null) => void;
   resendVerification: () => Promise<void>;
 }
 
@@ -67,6 +68,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ user: null, isAuthenticated: false, isLoading: false }); 
     }
   },
+
+  setUser: (user) => set({ user, isAuthenticated: Boolean(user), isLoading: false }),
 
   resendVerification: async () => {
     await api.post("/auth/resend-verification");

@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { addressSchema } from "@aurazone/validators";
 import { prisma } from "@aurazone/database";
-import { authenticate } from "../../middleware/auth.js";
+import { authenticate, invalidateAuthUserCache } from "../../middleware/auth.js";
 import { sendSuccess, sendError } from "../../middleware/response.js";
 
 import bcrypt from "bcryptjs";
@@ -106,6 +106,7 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
         password: null,
       },
     });
+    await invalidateAuthUserCache(userId, fastify.redis);
     return sendSuccess(reply, { message: "Account deleted successfully" });
   });
 

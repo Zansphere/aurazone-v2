@@ -308,7 +308,7 @@ export default function ProductDetailPage() {
               <img
                 src={images[selectedImage]?.url}
                 alt={product.name}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
               />
             ) : (
               <div className="flex h-full items-center justify-center text-5xl">📦</div>

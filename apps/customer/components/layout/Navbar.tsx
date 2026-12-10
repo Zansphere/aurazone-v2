@@ -209,9 +209,13 @@ export function Navbar() {
               <button
                 onClick={() => setUserMenuOpen((o) => !o)}
                 aria-label="Account menu"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-accent)] text-white text-xs font-semibold hover:opacity-90 transition-opacity ml-1"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-accent)] text-white text-xs font-semibold hover:opacity-90 transition-opacity ml-1 overflow-hidden"
               >
-                {initials}
+                {user?.avatar ? (
+                  <img src={user.avatar} alt={user.fullName ?? "Profile"} className="h-full w-full object-cover" />
+                ) : (
+                  initials
+                )}
               </button>
               {userMenuOpen && (
                 <div
@@ -299,8 +303,12 @@ export function Navbar() {
             {isAuthenticated ? (
               <div className="border-b border-[var(--color-border)] px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold shrink-0">
-                    {initials}
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold shrink-0 overflow-hidden">
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={user.fullName ?? "Profile"} className="h-full w-full object-cover" />
+                    ) : (
+                      initials
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--color-text-primary)] truncate">{user?.fullName ?? "My Account"}</p>

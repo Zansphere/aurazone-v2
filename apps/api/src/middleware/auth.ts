@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import crypto from "crypto";
 import jwt, { JsonWebTokenError } from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { sendError } from "./response.js";
@@ -19,6 +20,114 @@ declare module "fastify" {
   }
 }
 
+interface CachedUserStatus {
+  isActive: boolean;
+  isDeleted: boolean;
+  expiresAt: number;
+}
+
+const AUTH_MEM_TTL_MS = 30_000; // 30s in-process cache
+const AUTH_REDIS_TTL_SEC = 60; // 60s Redis cache
+const authUserCache = new Map<string, CachedUserStatus>();
+
+async function getActiveUserStatus(
+  userId: string,
+  redis: any
+): Promise<{ isActive: boolean; isDeleted: boolean } | null> {
+  const now = Date.now();
+  const memCached = authUserCache.get(userId);
+  if (memCached && memCached.expiresAt > now) {
+    return { isActive: memCached.isActive, isDeleted: memCached.isDeleted };
+  }
+
+  if (redis) {
+    try {
+      const raw = await redis.get(`auth:user:${userId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { isActive: boolean; isDeleted: boolean };
+        authUserCache.set(userId, { ...parsed, expiresAt: now + AUTH_MEM_TTL_MS });
+        return parsed;
+      }
+    } catch {
+      // Non-blocking: fall through to DB
+    }
+  }
+
+  const { prisma } = await import("@aurazone/database");
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, isActive: true },
+  });
+  if (!user) return null;
+
+  const status = {
+    isActive: Boolean(user.isActive),
+    isDeleted: Boolean(user.email?.startsWith("deleted_")),
+  };
+
+  if (authUserCache.size >= 2000) {
+    authUserCache.clear();
+  }
+  authUserCache.set(userId, { ...status, expiresAt: now + AUTH_MEM_TTL_MS });
+
+  if (redis) {
+    try {
+      await redis.set(`auth:user:${userId}`, JSON.stringify(status), "EX", AUTH_REDIS_TTL_SEC);
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  return status;
+}
+
+export async function invalidateAuthUserCache(userId: string, redis?: any): Promise<void> {
+  authUserCache.delete(userId);
+  if (redis) {
+    try {
+      await redis.del(`auth:user:${userId}`);
+    } catch {
+      // Non-blocking
+    }
+  }
+}
+
+async function verifyAndAttachUser(
+  token: string,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<void> {
+  let payload: JwtPayload;
+  try {
+    payload = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+  } catch (err) {
+    const message =
+      err instanceof jwt.TokenExpiredError
+        ? "Token expired"
+        : "Invalid token";
+    return sendError(reply, message, 401);
+  }
+
+  const redis = (request.server as any)?.redis;
+  try {
+    const [revoked, userStatus] = await Promise.all([
+      isTokenRevoked(token, redis),
+      getActiveUserStatus(payload.userId, redis),
+    ]);
+
+    if (revoked) {
+      return sendError(reply, "Token has been revoked", 401);
+    }
+    if (!userStatus || !userStatus.isActive || userStatus.isDeleted) {
+      return sendError(reply, "User account not found, deactivated, or deleted", 401);
+    }
+    request.user = payload;
+  } catch {
+    if (reply.sent) return;
+    return sendError(reply, "Authentication failed", 401);
+  }
+}
+
 /**
  * Extract and verify JWT from cookies or Authorization header.
  * Attaches `request.user` on success.
@@ -35,36 +144,7 @@ export async function authenticate(
     return sendError(reply, "Authentication required", 401);
   }
 
-  const redis = (request.server as any)?.redis;
-  if (await isTokenRevoked(token, redis)) {
-    return sendError(reply, "Token has been revoked", 401);
-  }
-
-  let payload: JwtPayload;
-  try {
-    payload = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
-  } catch (err) {
-    const message =
-      err instanceof jwt.TokenExpiredError
-        ? "Token expired"
-        : "Invalid token";
-    return sendError(reply, message, 401);
-  }
-
-  try {
-    const { prisma } = await import("@aurazone/database");
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { id: true, email: true, isActive: true },
-    });
-    if (!user || !user.isActive || user.email?.startsWith("deleted_")) {
-      return sendError(reply, "User account not found, deactivated, or deleted", 401);
-    }
-    request.user = payload;
-  } catch {
-    if (reply.sent) return;
-    return sendError(reply, "Authentication failed", 401);
-  }
+  await verifyAndAttachUser(token, request, reply);
 }
 
 /**
@@ -151,33 +231,7 @@ export async function optionalAuth(request: FastifyRequest, reply: FastifyReply)
 
   if (!token) return;
 
-  const redis = (request.server as any)?.redis;
-  if (await isTokenRevoked(token, redis)) {
-    return sendError(reply, "Token has been revoked", 401);
-  }
-
-  let payload: JwtPayload;
-  try {
-    payload = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
-  } catch (err) {
-    const message = err instanceof jwt.TokenExpiredError ? "Token expired" : "Invalid token";
-    return sendError(reply, message, 401);
-  }
-
-  try {
-    const { prisma } = await import("@aurazone/database");
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { id: true, email: true, isActive: true },
-    });
-    if (!user || !user.isActive || user.email?.startsWith("deleted_")) {
-      return sendError(reply, "User account not found, deactivated, or deleted", 401);
-    }
-    request.user = payload;
-  } catch {
-    if (reply.sent) return;
-    return sendError(reply, "Authentication failed", 401);
-  }
+  await verifyAndAttachUser(token, request, reply);
 }
 
 /**
@@ -189,7 +243,7 @@ export function generateTokens(payload: Omit<JwtPayload, "iat" | "exp">) {
   });
 
   const refreshToken = jwt.sign(
-    { ...payload, type: "refresh" },
+    { ...payload, type: "refresh", jti: crypto.randomUUID() },
     env.JWT_SECRET,
     { expiresIn: 604800 } // 7 days
   );
@@ -232,8 +286,14 @@ export function setAuthCookies(
  */
 export function clearAuthCookies(reply: FastifyReply): void {
   const cookieDomain = env.COOKIE_DOMAIN === "localhost" ? undefined : env.COOKIE_DOMAIN;
-  reply.clearCookie("access_token", { path: "/", domain: cookieDomain });
-  reply.clearCookie("refresh_token", { path: "/api/v1/auth", domain: cookieDomain });
+  const sameSite = env.NODE_ENV === "production" ? "none" : "lax";
+  const baseOpts = {
+    domain: cookieDomain,
+    secure: env.COOKIE_SECURE,
+    sameSite: sameSite as "none" | "lax",
+  };
+  reply.clearCookie("access_token", { ...baseOpts, path: "/" });
+  reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth" });
   // Also clear the old path so legacy cookies don't cause infinite 401 loops
-  reply.clearCookie("refresh_token", { path: "/api/v1/auth/refresh", domain: cookieDomain });
+  reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth/refresh" });
 }

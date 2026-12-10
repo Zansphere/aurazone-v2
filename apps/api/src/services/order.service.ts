@@ -380,7 +380,7 @@ export async function createOrderFromCart(
       storeIds,
       title: "New Order Placed",
       body: `Order #${newOrder.orderNumber} placed for ₹${totalAmountDecimal}.`,
-      url: `/admin/orders?search=${encodeURIComponent(newOrder.orderNumber)}`,
+      url: `/orders?search=${encodeURIComponent(newOrder.orderNumber)}`,
     });
 
     return newOrder;
@@ -396,11 +396,9 @@ export async function createOrderFromCart(
     (userId ? (await prisma.user.findUnique({ where: { id: userId } }))?.email : null);
 
   if (emailToSend) {
-    try {
-      await EmailService.sendOrderConfirmation(emailToSend, order.orderNumber, Number(order.totalAmount));
-    } catch (error) {
+    void EmailService.sendOrderConfirmation(emailToSend, order.orderNumber, Number(order.totalAmount)).catch((error) => {
       console.error("[OrderService] Failed to send order confirmation email:", error);
-    }
+    });
   }
 
   return order;
@@ -707,7 +705,7 @@ export async function createDirectOrder(
         storeIds: [variant.product.storeId],
         title: "New Order Placed",
         body: `Order #${newOrder.orderNumber} placed for ₹${totalAmountDecimal}.`,
-        url: `/admin/orders?search=${encodeURIComponent(newOrder.orderNumber)}`,
+        url: `/orders?search=${encodeURIComponent(newOrder.orderNumber)}`,
       });
 
       return newOrder;
@@ -723,11 +721,9 @@ export async function createDirectOrder(
     (userId ? (await prisma.user.findUnique({ where: { id: userId } }))?.email : null);
 
   if (emailToSend) {
-    try {
-      await EmailService.sendOrderConfirmation(emailToSend, order.orderNumber, Number(order.totalAmount));
-    } catch (error) {
+    void EmailService.sendOrderConfirmation(emailToSend, order.orderNumber, Number(order.totalAmount)).catch((error) => {
       console.error("[OrderService] Failed to send direct order confirmation email:", error);
-    }
+    });
   }
 
   return order;

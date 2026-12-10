@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { storeSchema, categorySchema, productSchema, attributeTemplateSchema, storefrontSectionSchema } from "@aurazone/validators";
 import { parsePagination, slugify } from "@aurazone/utils";
-import { authenticate, requireRole, getManagerStoreIds, assertStoreAccess } from "../../../middleware/auth.js";
+import { authenticate, requireRole, getManagerStoreIds, assertStoreAccess, invalidateAuthUserCache } from "../../../middleware/auth.js";
 import { sendSuccess, sendError, sendPaginated, handleRouteError, formatZodError } from "../../../middleware/response.js";
 import * as storeService from "../../../services/store.service.js";
 import * as categoryService from "../../../services/category.service.js";
@@ -1404,7 +1404,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
               userId: request.user!.userId,
               title: "Low Stock Alert",
               body: `Stock for variant ${inv.variant.sku || inv.variant.product.name} has fallen to ${quantity} units (threshold: 10).`,
-              url: `/admin/inventory?search=${encodeURIComponent(inv.variant.sku || "")}`,
+              url: `/inventory?search=${encodeURIComponent(inv.variant.sku || "")}`,
             },
           });
 
@@ -1412,7 +1412,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
             storeIds: [inv.variant.product.storeId],
             title: "Low Stock Alert",
             body: `Stock for variant ${inv.variant.sku || inv.variant.product.name} has fallen to ${quantity} units (threshold: 10).`,
-            url: `/admin/inventory?search=${encodeURIComponent(inv.variant.sku || "")}`,
+            url: `/inventory?search=${encodeURIComponent(inv.variant.sku || "")}`,
           });
         }
 
@@ -1588,7 +1588,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
             storeIds: [product.storeId],
             title: "Out of Stock Alert",
             body: `All variants for "${product.name}" were set to 0 stock by admin.`,
-            url: `/admin/inventory?search=${encodeURIComponent(product.name)}`,
+            url: `/inventory?search=${encodeURIComponent(product.name)}`,
           });
         }
       });
@@ -1916,6 +1916,20 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     return sendSuccess(reply, { message: "All marked as read" });
   });
 
+  fastify.delete("/notifications/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const notification = await prisma.notificationHistory.findUnique({
+      where: { id },
+    });
+    if (!notification) return sendError(reply, "Notification not found", 404);
+    if (notification.userId !== request.user!.userId) {
+      return sendError(reply, "Forbidden: You cannot delete another user's notification", 403);
+    }
+
+    await prisma.notificationHistory.delete({ where: { id } });
+    return sendSuccess(reply, { message: "Notification deleted" });
+  });
+
   // ╔═══════════════════════════════════════════════════════════════╗
   // ║  CUSTOMERS                                                     ║
   // ╚═══════════════════════════════════════════════════════════════╝
@@ -2087,6 +2101,8 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
         updatedAt: true,
       },
     });
+
+    await invalidateAuthUserCache(id, fastify.redis);
 
     await auditLogService.logAction({
       adminId: request.user!.userId,

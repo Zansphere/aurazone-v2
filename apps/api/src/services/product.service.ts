@@ -126,42 +126,62 @@ export async function listProducts(opts?: {
     case "oldest": orderBy = { createdAt: "asc" }; break;
   }
 
-  // Handle price sorting across product variants
+  // Handle price sorting across product variants without loading full relations for all rows
   if (opts?.sortBy === "price_asc" || opts?.sortBy === "price_desc") {
-    const [allMatching, total] = await Promise.all([
+    const [priceRows, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        include: {
-          store: { select: { id: true, name: true, slug: true } },
-          category: { select: { id: true, name: true, slug: true } },
+        select: {
+          id: true,
           variants: {
             where: { deletedAt: null },
             orderBy: { price: "asc" },
-            include: {
-              attributes: true,
-              images: { orderBy: { position: "asc" } },
-              inventory: true,
-            },
+            take: 1,
+            select: { price: true },
           },
-          _count: { select: { variants: true } },
         },
       }),
       prisma.product.count({ where }),
     ]);
 
     const isAsc = opts.sortBy === "price_asc";
-    const sorted = allMatching.sort((a, b) => {
-      const priceA = Number(a.variants[0]?.price ?? 0);
-      const priceB = Number(b.variants[0]?.price ?? 0);
-      return isAsc ? priceA - priceB : priceB - priceA;
-    });
+    const sortedIds = priceRows
+      .sort((a, b) => {
+        const priceA = Number(a.variants[0]?.price ?? 0);
+        const priceB = Number(b.variants[0]?.price ?? 0);
+        return isAsc ? priceA - priceB : priceB - priceA;
+      })
+      .slice(opts?.skip ?? 0, (opts?.skip ?? 0) + (opts?.take ?? 24))
+      .map((p) => p.id);
 
-    const skip = opts?.skip ?? 0;
-    const take = opts?.take ?? 24;
-    const result = { products: sorted.slice(skip, skip + take), total };
+    const pageProducts =
+      sortedIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: sortedIds } },
+            include: {
+              store: { select: { id: true, name: true, slug: true } },
+              category: { select: { id: true, name: true, slug: true } },
+              variants: {
+                where: { deletedAt: null },
+                orderBy: { price: "asc" },
+                include: {
+                  attributes: true,
+                  images: { orderBy: { position: "asc" } },
+                  inventory: true,
+                },
+              },
+              _count: { select: { variants: true } },
+            },
+          })
+        : [];
+
+    const orderMap = new Map(sortedIds.map((id, idx) => [id, idx]));
+    pageProducts.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
+
+    const result = { products: pageProducts, total };
     if (cacheKey && opts?.redis) {
       try {
-        await opts.redis.set(cacheKey, JSON.stringify(result), "EX", 120); // 2 min TTL
+        await opts.redis.set(cacheKey, JSON.stringify(result), "EX", 300); // 5 min TTL
       } catch {
         // Non-blocking
       }

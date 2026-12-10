@@ -49,6 +49,7 @@ export default function AddressesPage() {
         if (!trimmed) return "State is required";
         if (trimmed.length < 2) return "State must be at least 2 characters";
         if (trimmed.length > 50) return "State cannot exceed 50 characters";
+        if (!/^[a-zA-Z\s.-]+$/.test(trimmed)) return "State should only contain letters and spaces";
         return "";
       case "postalCode":
         if (!trimmed) return "PIN code is required";
@@ -93,6 +94,11 @@ export default function AddressesPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/users/addresses/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["addresses"] }),
+  });
+
+  const setDefaultMutation = useMutation({
+    mutationFn: (id: string) => api.put(`/users/addresses/${id}`, { isDefault: true }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["addresses"] }),
   });
 
@@ -279,10 +285,26 @@ export default function AddressesPage() {
               <p className="text-[var(--color-text-secondary)]">{addr.city}, {addr.state} {addr.postalCode}</p>
               {addr.phone && <p className="text-[var(--color-text-tertiary)] mt-1">{addr.phone}</p>}
             </div>
-            <button onClick={() => { if (confirm("Delete this address?")) deleteMutation.mutate(addr.id); }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors">
-              <Trash2 size={14} />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {!addr.isDefault ? (
+                <button
+                  type="button"
+                  onClick={() => setDefaultMutation.mutate(addr.id)}
+                  disabled={setDefaultMutation.isPending}
+                  className="rounded-lg border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] transition-colors disabled:opacity-50"
+                >
+                  Set Default
+                </button>
+              ) : (
+                <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                  Default
+                </span>
+              )}
+              <button onClick={() => { if (confirm("Delete this address?")) deleteMutation.mutate(addr.id); }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors">
+                <Trash2 size={14} />
+              </button>
+            </div>
           </div>
         ))
       )}

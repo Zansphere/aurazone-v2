@@ -105,13 +105,21 @@ function ProductCarousel({ section, products }: { section: Section; products: an
   return (
     <div>
       {(section.title || section.subtitle || content.heading) && (
-        <div className="mb-5">
-          <h2 className="text-xl font-bold text-[var(--color-text-primary)]">
-            {content.heading ?? section.title}
-          </h2>
-          {section.subtitle && (
-            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{section.subtitle}</p>
-          )}
+        <div className="flex items-end justify-between mb-5">
+          <div>
+            <h2 className="text-xl font-bold text-[var(--color-text-primary)]">
+              {content.heading ?? section.title}
+            </h2>
+            {section.subtitle && (
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{section.subtitle}</p>
+            )}
+          </div>
+          <Link
+            href={content.categoryId ? `/products?categoryId=${content.categoryId}` : "/products"}
+            className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-accent)] transition-colors shrink-0"
+          >
+            View all <ChevronRight size={16} />
+          </Link>
         </div>
       )}
       <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory">
@@ -151,9 +159,6 @@ function StoreGrid({ section, stores }: { section: Section; stores: any[] }) {
                 <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{section.subtitle}</p>
               )}
             </div>
-            <Link href="/products" className="hidden md:flex items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-accent)] transition-colors">
-              View all <ChevronRight size={16} />
-            </Link>
           </div>
         )}
         <div className="grid grid-cols-3 xl:grid-cols-4 gap-6">
@@ -228,11 +233,8 @@ function StoreGrid({ section, stores }: { section: Section; stores: any[] }) {
       {/* Mobile/Tablet View (Instagram Stories Style) */}
       <div className="lg:hidden">
         {section.title && (
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4">
             <h2 className="text-lg font-bold text-[var(--color-text-primary)] tracking-tight">{section.title}</h2>
-            <Link href="/products" className="text-xs font-semibold text-[var(--color-primary)] hover:underline">
-              View all
-            </Link>
           </div>
         )}
         

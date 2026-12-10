@@ -102,6 +102,12 @@ function calculateCartTotals(items: CartItem[]) {
 let guestSessionPromise: Promise<void> | null = null;
 let cartErrorTimer: ReturnType<typeof setTimeout> | null = null;
 
+function setTimedCartError(set: (partial: Partial<CartStore>) => void, message: string) {
+  if (cartErrorTimer) clearTimeout(cartErrorTimer);
+  cartErrorTimer = setTimeout(() => set({ cartError: null }), 5000);
+  set({ cartError: message });
+}
+
 export const useCartStore = create<CartStore>((set, get) => ({
   cart: null,
   isLoading: false,
@@ -224,13 +230,11 @@ export const useCartStore = create<CartStore>((set, get) => ({
     } catch (error: any) {
       console.error("Failed to add to cart:", error);
       const message = error?.message || "Could not add item to cart. Please try again.";
-      if (cartErrorTimer) clearTimeout(cartErrorTimer);
-      cartErrorTimer = setTimeout(() => set({ cartError: null }), 5000);
       // Rollback on network/stock failure
-      set({
-        ...(previousSnapshot ? { cart: previousSnapshot } : {}),
-        cartError: message,
-      });
+      if (previousSnapshot) {
+        set({ cart: previousSnapshot });
+      }
+      setTimedCartError(set, message);
       throw error;
     } finally {
       set((state) => {
@@ -276,10 +280,11 @@ export const useCartStore = create<CartStore>((set, get) => ({
       if (res.success && res.data && Array.isArray((res.data as any).items)) {
         set({ cart: res.data as Cart });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to update cart quantity:", error);
       // Rollback on failure
       set({ cart: previousSnapshot });
+      setTimedCartError(set, error?.message || "Could not update item quantity. Please try again.");
       throw error;
     } finally {
       set((state) => {
@@ -294,10 +299,16 @@ export const useCartStore = create<CartStore>((set, get) => ({
     const currentCart = get().cart;
     if (!currentCart) return;
 
+    if (itemId.startsWith("temp-")) {
+      await get().fetchCart();
+      return;
+    }
+
     const previousSnapshot = JSON.parse(JSON.stringify(currentCart));
 
     // 1. Scoped mutating status
     set((state) => ({
+      cartError: null,
       mutatingItemIds: { ...state.mutatingItemIds, [itemId]: true },
     }));
 
@@ -317,10 +328,11 @@ export const useCartStore = create<CartStore>((set, get) => ({
       if (res.success && res.data && Array.isArray((res.data as any).items)) {
         set({ cart: res.data as Cart });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to remove cart item:", error);
-      // Rollback
+      // Rollback and surface error
       set({ cart: previousSnapshot });
+      setTimedCartError(set, error?.message || "Could not remove item from cart. Please try again.");
       throw error;
     } finally {
       set((state) => {

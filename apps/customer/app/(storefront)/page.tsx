@@ -152,19 +152,56 @@ export default function HomePage() {
             </div>
           )}
 
+          {/* Categories */}
+          {categories.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Shop by Category</h2>
+                <a href="/products" className="text-xs font-semibold text-[var(--color-accent)] hover:underline">
+                  View All &rarr;
+                </a>
+              </div>
+              <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory">
+                {categories.slice(0, 12).map((cat: any) => (
+                  <a
+                    key={cat.id}
+                    href={`/products?categoryId=${cat.id}`}
+                    className="group min-w-[140px] max-w-[160px] shrink-0 snap-start rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-3 hover:shadow-md transition-all"
+                  >
+                    <div className="h-24 rounded-lg bg-[var(--color-bg-muted)] mb-2.5 overflow-hidden flex items-center justify-center">
+                      {cat.imageUrl ? (
+                        <img src={cat.imageUrl} alt={cat.name} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                      ) : (
+                        <span className="text-xl font-bold text-[var(--color-accent)]">
+                          {cat.name?.[0]?.toUpperCase() ?? "C"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-semibold text-[var(--color-text-primary)] truncate">{cat.name}</p>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Featured Products */}
           {products.length > 0 && (
             <div>
-              <h2 className="text-xl font-bold text-[var(--color-text-primary)] mb-5">Featured Products</h2>
-              <div className="product-grid">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Featured Products</h2>
+                <a href="/products" className="text-xs font-semibold text-[var(--color-accent)] hover:underline">
+                  View All &rarr;
+                </a>
+              </div>
+              <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:overflow-visible sm:pb-0">
                 {products.slice(0, 12).map((product: any) => (
-                  <div key={product.id ?? product.slug}>
+                  <div key={product.id ?? product.slug} className="min-w-[200px] sm:min-w-0 snap-start">
                     {/* Inline card */}
                     <a href={`/product/${product.slug}`} className="product-card group">
                       <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[var(--color-bg-muted)]">
                         {product.variants?.[0]?.images?.[0]?.url ? (
                           <img src={product.variants[0].images[0].url} alt={product.name}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                            className="h-full w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
                         ) : (
                           <div className="flex h-full items-center justify-center text-3xl">📦</div>
                         )}

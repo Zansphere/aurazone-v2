@@ -15,18 +15,24 @@ const redisPluginImpl: FastifyPluginAsync = async (fastify) => {
     maxRetriesPerRequest: null,
     lazyConnect: true,
     enableOfflineQueue: false,
-    retryStrategy: (times) => {
-      // Stop retrying after 3 attempts in dev to avoid log spam
-      if (process.env.NODE_ENV === "development" && times > 3) return null;
-      return Math.min(times * 500, 5000);
-    },
+    keepAlive: 10000,
+    connectTimeout: 5000,
+    commandTimeout: 2000,
+    retryStrategy: (times) => Math.min(times * 500, 10000),
+  });
+
+  redis.on("ready", () => {
+    if ("_warnedRedis" in fastify) {
+      delete (fastify as unknown as Record<string, unknown>)._warnedRedis;
+      fastify.log.info("Redis reconnected and ready");
+    }
   });
 
   redis.on("error", (err) => {
-    // Log once, not on every retry
+    // Log once per outage, not on every retry
     if (!("_warnedRedis" in fastify)) {
       (fastify as unknown as Record<string, unknown>)._warnedRedis = true;
-      fastify.log.warn({ err: err.message }, "Redis unavailable — caching disabled");
+      fastify.log.warn({ err: err.message }, "Redis unavailable — caching disabled until reconnected");
     }
   });
 

@@ -14,7 +14,6 @@ import {
   AlertTriangle,
   XCircle,
   Loader2,
-  ImagePlus,
   RefreshCw,
 } from "lucide-react";
 
@@ -23,18 +22,12 @@ const ACCEPTED_SPREADSHEET_EXTS = [".csv", ".xls", ".xlsx"];
 export default function BulkProductImportPage() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
-
-  // Optional local image dropzone state (filename -> S3 publicUrl)
-  const [uploadedImagesMap, setUploadedImagesMap] = useState<Record<string, string>>({});
-  const [isUploadingImages, setIsUploadingImages] = useState(false);
-  const [imageUploadStatus, setImageUploadStatus] = useState<string | null>(null);
 
   // Poll active job status every 800ms while QUEUED or PROCESSING
   const { data: jobResponse } = useQuery({
@@ -82,50 +75,6 @@ export default function BulkProductImportPage() {
     setSelectedFile(file);
   };
 
-  const handleLocalImagesSelect = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setIsUploadingImages(true);
-    setImageUploadStatus(`Uploading 0 / ${files.length} images...`);
-
-    const nextMap: Record<string, string> = { ...uploadedImagesMap };
-    let uploadedCount = 0;
-
-    try {
-      for (const file of Array.from(files)) {
-        const presigned = await api.post<{ uploadUrl: string; publicUrl: string }>(
-          "/upload/presigned-url",
-          {
-            fileName: file.name,
-            contentType: file.type || "image/jpeg",
-            size: file.size,
-          }
-        );
-
-        if (presigned.data) {
-          const putRes = await fetch(presigned.data.uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": file.type || "image/jpeg" },
-            body: file,
-          });
-          if (putRes.ok) {
-            nextMap[file.name] = presigned.data.publicUrl;
-            uploadedCount++;
-            setImageUploadStatus(`Uploaded ${uploadedCount} / ${files.length} images...`);
-          }
-        }
-      }
-
-      setUploadedImagesMap(nextMap);
-      setImageUploadStatus(
-        `${Object.keys(nextMap).length} local image(s) ready to match by filename in your spreadsheet.`
-      );
-    } catch (err: any) {
-      setImageUploadStatus(err?.message || "Failed to upload one or more images.");
-    } finally {
-      setIsUploadingImages(false);
-    }
-  };
-
   const handleStartImport = async () => {
     if (!selectedFile) return;
     setUploadError(null);
@@ -136,9 +85,6 @@ export default function BulkProductImportPage() {
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
-      if (Object.keys(uploadedImagesMap).length > 0) {
-        formData.append("uploadedImagesMap", JSON.stringify(uploadedImagesMap));
-      }
 
       const res = await api.uploadFormData<{ jobId: string }>(
         "/admin/imports/products",
@@ -199,43 +145,7 @@ export default function BulkProductImportPage() {
         </button>
       </div>
 
-      {/* Optional Step 1: Local Image Staging */}
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-5 space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <ImagePlus size={16} />
-              Optional: Upload Local Product Images First
-            </h2>
-            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-              If your images are on your computer (not URLs or Google Drive links), upload them here
-              first and put their filenames (e.g. <code>shoe-1.jpg</code>) in the{" "}
-              <code>image_urls</code> column.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={isUploadingImages}
-            onClick={() => imageInputRef.current?.click()}
-            className="btn-secondary text-xs shrink-0"
-          >
-            {isUploadingImages ? "Uploading..." : "Select Images"}
-          </button>
-          <input
-            ref={imageInputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            className="hidden"
-            onChange={(e) => handleLocalImagesSelect(e.target.files)}
-          />
-        </div>
-        {imageUploadStatus && (
-          <p className="text-xs text-[var(--color-text-secondary)]">{imageUploadStatus}</p>
-        )}
-      </div>
-
-      {/* Step 2: Spreadsheet Upload */}
+      {/* Spreadsheet Upload */}
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 space-y-5">
         <div>
           <h2 className="text-base font-semibold">Upload Spreadsheet (.csv, .xls, .xlsx)</h2>

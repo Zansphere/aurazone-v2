@@ -14,6 +14,20 @@ jobs:
   basic-checks:
     name: Basic Checks (Lint & Typecheck)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aurazone_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout test branch
         uses: actions/checkout@v4
@@ -31,6 +45,21 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify Prisma migrations match schema.prisma
+        env:
+          SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aurazone_ci
+        run: |
+          pnpm --filter @aurazone/database exec prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+
+      - name: Verify Prisma migrations apply cleanly
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aurazone_ci
+        run: pnpm --filter @aurazone/database db:migrate
 
       - name: Generate Prisma client
         run: pnpm --filter @aurazone/database db:generate

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useCartStore } from "@/stores/cart.store";
+import { toast } from "@/stores/toast.store";
 import { getOrderStatusMeta, ORDER_LIFECYCLE_STEPS } from "@/lib/order-status";
 import { calculateGstBreakdown, formatCurrency } from "@/lib/tax";
 import {
@@ -52,7 +53,7 @@ export default function OrderDetailPage() {
       }
       router.push("/cart");
     } catch {
-      alert("Failed to re-add some items to cart");
+      toast.error("Failed to re-add some items to cart");
     } finally {
       setReordering(false);
     }

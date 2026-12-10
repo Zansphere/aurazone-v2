@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { MapPin, Plus, Trash2, Star } from "lucide-react";
 import { AuthGate } from "@/components/providers/AuthGate";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function AddressesPage() {
   const queryClient = useQueryClient();
@@ -14,6 +15,7 @@ export default function AddressesPage() {
   });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [deleteAddressId, setDeleteAddressId] = useState<string | null>(null);
 
   const validateField = (field: string, value: string): string => {
     const trimmed = (value || "").trim();
@@ -300,8 +302,11 @@ export default function AddressesPage() {
                   Default
                 </span>
               )}
-              <button onClick={() => { if (confirm("Delete this address?")) deleteMutation.mutate(addr.id); }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors">
+              <button
+                type="button"
+                onClick={() => setDeleteAddressId(addr.id)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors"
+              >
                 <Trash2 size={14} />
               </button>
             </div>
@@ -309,6 +314,20 @@ export default function AddressesPage() {
         ))
       )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteAddressId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteAddressId(null);
+        }}
+        title="Delete Address"
+        description="Are you sure you want to delete this saved address?"
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteAddressId) deleteMutation.mutate(deleteAddressId);
+        }}
+      />
     </AuthGate>
   );
 }

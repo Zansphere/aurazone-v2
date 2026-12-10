@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import Link from "next/link";
 import { SECTION_TEMPLATES } from "@/lib/sectionTemplates";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface Section {
   id: string;
@@ -37,6 +38,7 @@ export default function StorefrontPage() {
   const queryClient = useQueryClient();
   const [pageFilter, setPageFilter] = useState("home");
   const [showGallery, setShowGallery] = useState(false);
+  const [deleteSectionId, setDeleteSectionId] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "storefront", pageFilter],
@@ -207,9 +209,7 @@ export default function StorefrontPage() {
                       <Edit2 size={13} />
                     </Link>
                     <button
-                      onClick={() => {
-                        if (confirm("Delete this section?")) deleteMutation.mutate(section.id);
-                      }}
+                      onClick={() => setDeleteSectionId(section.id)}
                       className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500"
                     >
                       <Trash2 size={13} />
@@ -232,6 +232,20 @@ export default function StorefrontPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteSectionId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteSectionId(null);
+        }}
+        title="Delete Section"
+        description="Are you sure you want to delete this storefront section?"
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteSectionId) deleteMutation.mutate(deleteSectionId);
+        }}
+      />
     </div>
   );
 }

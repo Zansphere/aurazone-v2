@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Plus, Trash2, Edit2, Settings2, X, GripVertical } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface AttributeTemplate {
   id: string;
@@ -45,6 +46,7 @@ export default function AttributesTab({ storeId }: { storeId: string }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [form, setForm] = useState({
     name: "", key: "", fieldType: "TEXT",
     options: "" as string, placeholder: "", helpText: "",
@@ -313,7 +315,7 @@ export default function AttributesTab({ storeId }: { storeId: string }) {
                 <Edit2 size={12} />
               </button>
               <button
-                onClick={() => { if (confirm(`Delete "${t.name}"?`)) deleteMutation.mutate(t.id); }}
+                onClick={() => setDeleteTarget({ id: t.id, name: t.name })}
                 className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500"
               >
                 <Trash2 size={12} />
@@ -332,6 +334,20 @@ export default function AttributesTab({ storeId }: { storeId: string }) {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Attribute"
+        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"?`}
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

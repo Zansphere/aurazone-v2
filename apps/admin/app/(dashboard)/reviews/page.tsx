@@ -14,11 +14,13 @@ import {
   Filter,
 } from "lucide-react";
 import Link from "next/link";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function ReviewsModerationPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"ALL" | "PENDING" | "APPROVED">("ALL");
+  const [deleteReviewId, setDeleteReviewId] = useState<string | null>(null);
 
   const queryStr = [
     status !== "ALL" ? `status=${status}` : "",
@@ -216,11 +218,7 @@ export default function ReviewsModerationPage() {
                       )}
 
                       <button
-                        onClick={() => {
-                          if (confirm("Are you sure you want to delete this review?")) {
-                            deleteMutation.mutate(r.id);
-                          }
-                        }}
+                        onClick={() => setDeleteReviewId(r.id)}
                         disabled={deleteMutation.isPending}
                         className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                         title="Delete Review"
@@ -247,6 +245,20 @@ export default function ReviewsModerationPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteReviewId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteReviewId(null);
+        }}
+        title="Delete Review"
+        description="Are you sure you want to delete this review?"
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteReviewId) deleteMutation.mutate(deleteReviewId);
+        }}
+      />
     </div>
   );
 }

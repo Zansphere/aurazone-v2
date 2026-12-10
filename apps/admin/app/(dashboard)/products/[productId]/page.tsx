@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import ProductForm from "@/components/stores/ProductForm";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface ProductVariant {
   id: string;
@@ -58,6 +59,7 @@ function ProductDetailContent() {
   const initialEditMode = searchParams.get("edit") === "true";
 
   const [isEditing, setIsEditing] = useState(initialEditMode);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "variants" | "gallery">("overview");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -203,11 +205,7 @@ function ProductDetailContent() {
             <Edit2 size={13} /> Edit Product
           </button>
           <button
-            onClick={() => {
-              if (confirm(`Are you sure you want to delete "${product.name}"? This action cannot be undone.`)) {
-                deleteMutation.mutate();
-              }
-            }}
+            onClick={() => setConfirmDeleteOpen(true)}
             disabled={deleteMutation.isPending}
             className="btn-secondary text-xs flex items-center gap-1.5 text-red-600 hover:bg-red-50 hover:border-red-200"
           >
@@ -727,6 +725,16 @@ function ProductDetailContent() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title="Delete Product"
+        description={`Are you sure you want to delete "${product.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </div>
   );
 }

@@ -845,9 +845,7 @@ export async function cancelOrder(
   if (userId) {
     if (order.userId !== userId) throw Object.assign(new Error("Order not found"), { statusCode: 404 });
   } else if (sessionId && order.sessionId === sessionId) {
-    // Guest session match
-  } else if (trackingToken && order.trackingToken === trackingToken) {
-    // Guest tracking token match
+    // Guest session match (only for orders placed in the current guest browser session)
   } else {
     throw Object.assign(new Error("Unauthorized to cancel this order"), { statusCode: 401 });
   }
@@ -859,7 +857,7 @@ export async function cancelOrder(
   const result = await transitionOrderStatus({
     orderId: id,
     toStatus: "CANCELLED",
-    actorId: userId ?? sessionId ?? "CUSTOMER",
+    actorId: userId ?? "CUSTOMER",
     reason: "Cancelled by customer",
   });
 
@@ -1154,7 +1152,7 @@ export async function initiateRefund(options: {
   return refund;
 }
 
-export async function getOrderByTrackingToken(token: string) {
+export async function getOrderByTrackingToken(token: string, userId?: string) {
   const order = await prisma.order.findUnique({
     where: { trackingToken: token },
     include: {
@@ -1165,7 +1163,7 @@ export async function getOrderByTrackingToken(token: string) {
     },
   });
 
-  if (!order) {
+  if (!order || (userId && order.userId !== userId)) {
     throw Object.assign(new Error("Order not found"), { statusCode: 404 });
   }
 

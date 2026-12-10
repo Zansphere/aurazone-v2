@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { ArrowLeft, Check, Layers, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { SECTION_TEMPLATES, type TemplateField } from "@/lib/sectionTemplates";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface Section {
   id: string;
@@ -25,6 +26,7 @@ export default function EditSectionPage() {
   const params = useParams();
   const sectionId = params.sectionId as string;
   const router = useRouter();
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "storefront", sectionId],
@@ -138,7 +140,7 @@ export default function EditSectionPage() {
           </div>
         </div>
         <button
-          onClick={() => { if (confirm("Delete this section?")) deleteMutation.mutate(); }}
+          onClick={() => setConfirmDeleteOpen(true)}
           className="btn-danger text-xs flex items-center gap-1.5"
         >
           <Trash2 size={13} /> Delete
@@ -230,6 +232,16 @@ export default function EditSectionPage() {
           <p className="text-xs text-[var(--color-danger)]">{updateMutation.error.message}</p>
         )}
       </form>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title="Delete Section"
+        description="Are you sure you want to delete this storefront section?"
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </div>
   );
 }

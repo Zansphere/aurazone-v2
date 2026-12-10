@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { Search, Package, ArrowRight, ShieldCheck, Mail, Hash, Key } from "lucide-react";
+import { useAuthStore } from "@/stores/auth.store";
+import { Search, Package, ArrowRight, ShieldCheck, Mail, Hash, Key, LogIn } from "lucide-react";
 import Link from "next/link";
 
 export default function TrackOrderRootPage() {
   const router = useRouter();
+  const { isAuthenticated, isLoading } = useAuthStore();
   const [activeTab, setActiveTab] = useState<"lookup" | "token">("lookup");
 
   // Lookup state (order number + email)
@@ -18,6 +20,41 @@ export default function TrackOrderRootPage() {
 
   // Token state
   const [trackingToken, setTrackingToken] = useState("");
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login?redirect=/track-order");
+    }
+  }, [isLoading, isAuthenticated, router]);
+
+  if (isLoading) {
+    return (
+      <div className="section-container py-12 max-w-2xl mx-auto space-y-4">
+        <div className="h-12 w-48 mx-auto shimmer rounded-xl" />
+        <div className="h-64 shimmer rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="section-container py-16 max-w-md mx-auto text-center space-y-4">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+          <LogIn size={24} />
+        </div>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Sign in required</h1>
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          Please sign in to your AuraZone account to track your orders.
+        </p>
+        <Link
+          href="/login?redirect=/track-order"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors"
+        >
+          <LogIn size={14} /> Sign In
+        </Link>
+      </div>
+    );
+  }
 
   const handleLookupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,10 +221,10 @@ export default function TrackOrderRootPage() {
         <ShieldCheck size={20} className="text-emerald-600 shrink-0 mt-0.5" />
         <div className="text-xs text-[var(--color-text-secondary)] space-y-1">
           <p className="font-semibold text-[var(--color-text-primary)]">
-            Guest order tracking is 100% secure
+            Protected order tracking
           </p>
           <p>
-            You do not need an account to track your orders. Simply provide the matching email and order number, or click the tracking link directly from your confirmation email.
+            Order tracking is available exclusively for your signed-in AuraZone account.
           </p>
         </div>
       </div>

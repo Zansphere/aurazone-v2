@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import ProductForm from "@/components/stores/ProductForm";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface Product {
   id: string;
@@ -41,6 +42,7 @@ export default function ProductsTab({ storeId }: { storeId: string }) {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "products", storeId, search, categoryFilter],
@@ -241,7 +243,7 @@ export default function ProductsTab({ storeId }: { storeId: string }) {
                   <Edit2 size={12} />
                 </button>
                 <button
-                  onClick={() => { if (confirm(`Delete "${product.name}"?`)) deleteMutation.mutate(product.id); }}
+                  onClick={() => setDeleteTarget({ id: product.id, name: product.name })}
                   className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 text-[var(--color-text-secondary)] hover:text-red-500"
                   title="Delete product"
                 >
@@ -262,6 +264,20 @@ export default function ProductsTab({ storeId }: { storeId: string }) {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Product"
+        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

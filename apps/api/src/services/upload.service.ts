@@ -37,4 +37,19 @@ export const UploadService = {
       publicUrl: `https://${env.S3_BUCKET}.s3.${env.S3_REGION}.amazonaws.com/${key}`,
     };
   },
+
+  isS3Configured(): boolean {
+    return Boolean(env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY);
+  },
+
+  async uploadBuffer(buffer: Buffer, key: string, contentType: string): Promise<string> {
+    const command = new PutObjectCommand({
+      Bucket: env.S3_BUCKET || 'aurazone-uploads',
+      Key: key,
+      Body: buffer,
+      ContentType: contentType,
+    });
+    await s3.send(command);
+    return `https://${env.S3_BUCKET}.s3.${env.S3_REGION}.amazonaws.com/${key}`;
+  },
 };

@@ -8,6 +8,8 @@ import {
   CheckCircle, XCircle, Truck, Package, Download,
 } from "lucide-react";
 import Link from "next/link";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "@/stores/toast.store";
 
 interface Order {
   id: string;
@@ -55,6 +57,10 @@ export default function OrdersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [cancelTarget, setCancelTarget] = useState<{
+    id: string;
+    orderNumber: string;
+  } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "orders", search, statusFilter],
@@ -69,7 +75,7 @@ export default function OrdersPage() {
       api.patch(`/admin/orders/${id}/status`, { status }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
     onError: (err: any) => {
-      alert(err.message || "Failed to update order status");
+      toast.error(err.message || "Failed to update order status");
     },
   });
 
@@ -79,7 +85,7 @@ export default function OrdersPage() {
     try {
       await api.download("/admin/export/orders", "aurazone_orders_export.csv");
     } catch (err: any) {
-      alert(err.message || "Failed to export orders CSV");
+      toast.error(err.message || "Failed to export orders CSV");
     }
   };
 
@@ -228,7 +234,8 @@ export default function OrdersPage() {
                               const newStatus = e.target.value;
                               if (newStatus === order.status) return;
                               if (newStatus === "CANCELLED") {
-                                if (!window.confirm(`Are you sure you want to cancel order ${order.orderNumber}? This will restock inventory.`)) return;
+                                setCancelTarget({ id: order.id, orderNumber: order.orderNumber });
+                                return;
                               }
                               updateStatusMutation.mutate({ id: order.id, status: newStatus });
                             }}
@@ -261,6 +268,23 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        title="Cancel Order"
+        description={`Are you sure you want to cancel order ${cancelTarget?.orderNumber ?? ""}? This will restock inventory.`}
+        confirmLabel="Cancel Order"
+        variant="danger"
+        isLoading={updateStatusMutation.isPending}
+        onConfirm={() => {
+          if (cancelTarget) {
+            updateStatusMutation.mutate({ id: cancelTarget.id, status: "CANCELLED" });
+          }
+        }}
+      />
     </div>
   );
 }

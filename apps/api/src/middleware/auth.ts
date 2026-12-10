@@ -110,14 +110,19 @@ async function verifyAndAttachUser(
 
   const redis = (request.server as any)?.redis;
   try {
-    const [revoked, userStatus] = await Promise.all([
+    const [revokedResult, userStatusResult] = await Promise.allSettled([
       isTokenRevoked(token, redis),
       getActiveUserStatus(payload.userId, redis),
     ]);
 
-    if (revoked) {
+    if (revokedResult.status === "fulfilled" && revokedResult.value) {
       return sendError(reply, "Token has been revoked", 401);
     }
+    if (userStatusResult.status === "rejected") {
+      throw userStatusResult.reason;
+    }
+
+    const userStatus = userStatusResult.value;
     if (!userStatus || !userStatus.isActive || userStatus.isDeleted) {
       return sendError(reply, "User account not found, deactivated, or deleted", 401);
     }

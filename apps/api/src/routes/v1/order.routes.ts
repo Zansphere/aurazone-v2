@@ -504,14 +504,15 @@ const orderRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
-  fastify.get("/track/lookup", async (request, reply) => {
+  fastify.get("/track/lookup", { preHandler: [authenticate] }, async (request, reply) => {
     const query = request.query as { orderNumber: string; email: string };
+    const userId = request.user!.userId;
     if (!query.orderNumber || !query.email) {
       return sendError(reply, "Order number and email are required", 400);
     }
     try {
       const order = await prisma.order.findFirst({
-        where: { orderNumber: query.orderNumber },
+        where: { orderNumber: query.orderNumber, userId },
         include: { user: true, orderAddress: true },
       });
       if (!order) return sendError(reply, "Order not found", 404);
@@ -523,17 +524,18 @@ const orderRoutes: FastifyPluginAsync = async (fastify) => {
       if (!orderEmail || orderEmail.toLowerCase() !== query.email.toLowerCase()) {
         return sendError(reply, "Invalid email for this order", 403);
       }
-      
+
       return sendSuccess(reply, { trackingToken: order.trackingToken });
     } catch (err: unknown) {
       return handleRouteError(reply, err);
     }
   });
 
-  fastify.get("/track/:token", async (request, reply) => {
+  fastify.get("/track/:token", { preHandler: [authenticate] }, async (request, reply) => {
     const { token } = request.params as { token: string };
+    const userId = request.user!.userId;
     try {
-      const order = await orderService.getOrderByTrackingToken(token);
+      const order = await orderService.getOrderByTrackingToken(token, userId);
       return sendSuccess(reply, order);
     } catch (err: unknown) {
       return handleRouteError(reply, err);

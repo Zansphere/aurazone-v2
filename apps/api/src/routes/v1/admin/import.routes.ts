@@ -1,7 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import fastifyMultipart from "@fastify/multipart";
 import { prisma } from "@aurazone/database";
-import { getManagerStoreIds } from "../../../middleware/auth.js";
 import { sendSuccess, sendError } from "../../../middleware/response.js";
 import {
   parseSpreadsheetBuffer,
@@ -70,11 +69,6 @@ const adminImportRoutes: FastifyPluginAsync = async (fastify) => {
         return sendError(reply, parseErr?.message || "Failed to parse spreadsheet", 400);
       }
 
-      const allowedStoreIds = await getManagerStoreIds(
-        request.user!.userId,
-        request.user!.role
-      );
-
       const job = await prisma.catalogImportJob.create({
         data: {
           uploadedBy: request.user!.userId,
@@ -90,7 +84,6 @@ const adminImportRoutes: FastifyPluginAsync = async (fastify) => {
         rows,
         options: {
           adminId: request.user!.userId,
-          allowedStoreIds,
           uploadedImagesMap,
         },
       });

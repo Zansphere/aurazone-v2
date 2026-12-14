@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { SectionRenderer } from "@/components/storefront/SectionRenderer";
+import { ProductCard } from "@/components/product/ProductCard";
 
 export default function HomePage() {
   const { data: sectionsData, isLoading: sectionsLoading } = useQuery({
@@ -26,9 +27,15 @@ export default function HomePage() {
   });
 
   const sections = sectionsData?.data ?? [];
-  const products = Array.isArray(productsData?.data) ? productsData.data : [];
-  const stores = storesData?.data ?? [];
-  const categories = categoriesData?.data ?? [];
+  const products = (Array.isArray(productsData?.data) ? productsData.data : []).filter(
+    (p: any) => !p.deletedAt && p.isActive !== false
+  );
+  const stores = (storesData?.data ?? []).filter(
+    (s: any) => !s.deletedAt && s.isActive !== false
+  );
+  const categories = (categoriesData?.data ?? []).filter(
+    (cat: any) => !cat.deletedAt && cat.isActive !== false
+  );
 
   // If no CMS sections exist, show default layout
   const hasCustomSections = sections.length > 0;
@@ -196,26 +203,7 @@ export default function HomePage() {
               <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:overflow-visible sm:pb-0">
                 {products.slice(0, 12).map((product: any) => (
                   <div key={product.id ?? product.slug} className="min-w-[200px] sm:min-w-0 snap-start">
-                    {/* Inline card */}
-                    <a href={`/product/${product.slug}`} className="product-card group">
-                      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[var(--color-bg-muted)]">
-                        {product.variants?.[0]?.images?.[0]?.url ? (
-                          <img src={product.variants[0].images[0].url} alt={product.name}
-                            className="h-full w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-3xl">📦</div>
-                        )}
-                      </div>
-                      <div className="mt-3 space-y-1">
-                        {product.store && (
-                          <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-accent)]">{product.store.name}</p>
-                        )}
-                        <h3 className="text-sm font-medium text-[var(--color-text-primary)] line-clamp-2 leading-snug">{product.name}</h3>
-                        <p className="text-sm font-bold text-[var(--color-text-primary)]">
-                          {"\u20B9"}{Number(product.variants?.[0]?.price ?? 0).toLocaleString()}
-                        </p>
-                      </div>
-                    </a>
+                    <ProductCard product={product} />
                   </div>
                 ))}
               </div>

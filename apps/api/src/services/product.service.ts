@@ -23,26 +23,26 @@ export async function listProducts(opts?: {
 }): Promise<{ products: Product[]; total: number }> {
   const cacheKey = opts?.redis
     ? `products:list:${crypto
-        .createHash("md5")
-        .update(
-          JSON.stringify({
-            storeId: opts.storeId,
-            storeIds: opts.storeIds,
-            categoryId: opts.categoryId,
-            brand: opts.brand,
-            search: opts.search,
-            minPrice: opts.minPrice,
-            maxPrice: opts.maxPrice,
-            inStock: opts.inStock,
-            isActive: opts.isActive,
-            includeDeleted: opts.includeDeleted,
-            couponCode: opts.couponCode,
-            sortBy: opts.sortBy,
-            skip: opts.skip,
-            take: opts.take,
-          })
-        )
-        .digest("hex")}`
+      .createHash("md5")
+      .update(
+        JSON.stringify({
+          storeId: opts.storeId,
+          storeIds: opts.storeIds,
+          categoryId: opts.categoryId,
+          brand: opts.brand,
+          search: opts.search,
+          minPrice: opts.minPrice,
+          maxPrice: opts.maxPrice,
+          inStock: opts.inStock,
+          isActive: opts.isActive,
+          includeDeleted: opts.includeDeleted,
+          couponCode: opts.couponCode,
+          sortBy: opts.sortBy,
+          skip: opts.skip,
+          take: opts.take,
+        })
+      )
+      .digest("hex")}`
     : null;
 
   if (cacheKey && opts?.redis) {
@@ -157,22 +157,22 @@ export async function listProducts(opts?: {
     const pageProducts =
       sortedIds.length > 0
         ? await prisma.product.findMany({
-            where: { id: { in: sortedIds } },
-            include: {
-              store: { select: { id: true, name: true, slug: true } },
-              category: { select: { id: true, name: true, slug: true } },
-              variants: {
-                where: { deletedAt: null },
-                orderBy: { price: "asc" },
-                include: {
-                  attributes: true,
-                  images: { orderBy: { position: "asc" } },
-                  inventory: true,
-                },
+          where: { id: { in: sortedIds } },
+          include: {
+            store: { select: { id: true, name: true, slug: true } },
+            category: { select: { id: true, name: true, slug: true } },
+            variants: {
+              where: { deletedAt: null },
+              orderBy: { price: "asc" },
+              include: {
+                attributes: true,
+                images: { orderBy: { position: "asc" } },
+                inventory: true,
               },
-              _count: { select: { variants: true } },
             },
-          })
+            _count: { select: { variants: { where: { deletedAt: null } } } },
+          },
+        })
         : [];
 
     const orderMap = new Map(sortedIds.map((id, idx) => [id, idx]));
@@ -206,7 +206,7 @@ export async function listProducts(opts?: {
             inventory: true,
           },
         },
-        _count: { select: { variants: true } },
+        _count: { select: { variants: { where: { deletedAt: null } } } },
       },
     }),
     prisma.product.count({ where }),
@@ -259,7 +259,7 @@ export async function getProductBySlug(slug: string, redis?: Redis | null) {
           inventory: true,
         },
       },
-      _count: { select: { variants: true } },
+      _count: { select: { variants: { where: { deletedAt: null } } } },
     },
   });
   if (!product || product.deletedAt) throw Object.assign(new Error("Product not found"), { statusCode: 404 });
@@ -353,10 +353,10 @@ export async function getProductById(id: string, redis?: Redis | null) {
           _count: { select: { orderItems: true } },
         },
       },
-      _count: { select: { variants: true } },
+      _count: { select: { variants: { where: { deletedAt: null } } } },
     },
   });
-  if (!product) throw Object.assign(new Error("Product not found"), { statusCode: 404 });
+  if (!product || product.deletedAt) throw Object.assign(new Error("Product not found"), { statusCode: 404 });
 
   if (redis) {
     try {
@@ -379,29 +379,19 @@ export async function invalidateProductCache(
     if (product.id) keysToDelete.push(`product:id:${product.id}`);
     if (product.slug) keysToDelete.push(`product:slug:${product.slug}`);
 
-    // Invalidate list queries via bounded SCAN
-    let cursor = "0";
-    let iterations = 0;
-    do {
-      const [nextCursor, keys] = await redis.scan(cursor, "MATCH", "products:list:*", "COUNT", 100);
-      cursor = nextCursor;
-      if (keys && keys.length > 0) {
-        keysToDelete.push(...keys);
-      }
-      iterations++;
-    } while (cursor !== "0" && iterations < 20);
-
-    // Also clear search query cache (bounded SCAN)
-    cursor = "0";
-    iterations = 0;
-    do {
-      const [nextCursor, keys] = await redis.scan(cursor, "MATCH", "cache:search:*", "COUNT", 100);
-      cursor = nextCursor;
-      if (keys && keys.length > 0) {
-        keysToDelete.push(...keys);
-      }
-      iterations++;
-    } while (cursor !== "0" && iterations < 20);
+    // Invalidate list, search, and category count caches via bounded SCAN
+    for (const pattern of ["products:list:*", "cache:search:*", "cache:categories:*"]) {
+      let cursor = "0";
+      let iterations = 0;
+      do {
+        const [nextCursor, keys] = await redis.scan(cursor, "MATCH", pattern, "COUNT", 100);
+        cursor = nextCursor;
+        if (keys && keys.length > 0) {
+          keysToDelete.push(...keys);
+        }
+        iterations++;
+      } while (cursor !== "0" && iterations < 20);
+    }
 
     if (keysToDelete.length > 0) {
       await redis.del(...keysToDelete);
@@ -1022,4 +1012,4 @@ export async function getRelatedProducts(slug: string, limit = 6) {
   });
 
   return related;
-}
+}

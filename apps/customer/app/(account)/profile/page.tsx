@@ -271,6 +271,7 @@ function AuthenticatedProfileView({ user }: { user: any }) {
   const [phone, setPhone] = useState((user as any)?.phone ?? "");
   const [avatar, setAvatar] = useState(user?.avatar ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileError, setProfileError] = useState("");
 
@@ -322,6 +323,7 @@ function AuthenticatedProfileView({ user }: { user: any }) {
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -330,28 +332,37 @@ function AuthenticatedProfileView({ user }: { user: any }) {
     }
 
     setProfileError("");
+    setUploadingAvatar(true);
     try {
       const base64 = await compressAvatarToDataUrl(file);
       setAvatar(base64);
       const res = await api.put<any>("/users/profile", { avatar: base64 });
-      if (res.data) setUser(res.data);
+      const updatedAvatar = res.data?.avatar ?? base64;
+      setAvatar(updatedAvatar);
+      setUser({ ...(user ?? {}), ...(res.data ?? {}), avatar: updatedAvatar });
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 2500);
     } catch (err: any) {
+      setAvatar(user?.avatar ?? "");
       setProfileError(err.message || "Failed to update profile picture");
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
   const handleRemoveAvatar = async () => {
     setProfileError("");
+    setUploadingAvatar(true);
     try {
       const res = await api.put<any>("/users/profile", { avatar: null });
       setAvatar("");
-      if (res.data) setUser(res.data);
+      setUser({ ...(user ?? {}), ...(res.data ?? {}), avatar: null });
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 2500);
     } catch (err: any) {
       setProfileError(err.message || "Failed to remove profile picture");
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -464,29 +475,32 @@ function AuthenticatedProfileView({ user }: { user: any }) {
             </div>
           )}
           <button
+            type="button"
+            disabled={uploadingAvatar}
             onClick={() => fileInputRef.current?.click()}
             title="Upload photo"
-            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--color-bg-surface)] bg-[var(--color-primary)] text-white shadow hover:scale-105 transition-transform"
+            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--color-bg-surface)] bg-[var(--color-primary)] text-white shadow hover:scale-105 transition-transform disabled:opacity-50"
           >
             <Camera size={14} />
           </button>
           {avatar && (
             <button
               type="button"
+              disabled={uploadingAvatar}
               onClick={handleRemoveAvatar}
               title="Remove photo"
-              className="absolute -bottom-1 -left-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-bg-surface)] bg-red-600 text-white shadow hover:scale-105 transition-transform"
+              className="absolute -bottom-1 -left-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-bg-surface)] bg-red-600 text-white shadow hover:scale-105 transition-transform disabled:opacity-50"
             >
               <Trash2 size={12} />
             </button>
           )}
         </div>
 
-        <div className="w-full text-center sm:text-left min-w-0 overflow-hidden">
-          <p className="text-xl font-bold text-[var(--color-text-primary)] truncate">
+        <div className="w-full min-w-0 flex-1 text-center sm:text-left">
+          <p className="text-lg sm:text-xl font-bold text-[var(--color-text-primary)] break-words [overflow-wrap:anywhere] leading-snug">
             {user?.fullName ?? "My Account"}
           </p>
-          <p className="mt-0.5 text-sm text-[var(--color-text-secondary)] truncate">{user?.email}</p>
+          <p className="mt-0.5 text-sm text-[var(--color-text-secondary)] break-all">{user?.email}</p>
           <div className="mt-2 flex items-center justify-center sm:justify-start gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${

@@ -208,7 +208,7 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
           )}
 
           {/* Quick Action floating buttons */}
-          <div className="absolute right-2 top-2 flex flex-col gap-1.5 transition-all">
+          <div className="absolute right-2 top-2 z-10 flex flex-col gap-1.5 transition-all">
             {/* Wishlist button */}
             <button
               onClick={handleWishlistToggle}
@@ -225,7 +225,8 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
             <button
               onClick={handleOpenQuickView}
               title="Quick view"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80  text-[var(--color-text-secondary)] shadow-sm backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all hover:text-[var(--color-text-primary)] hover:bg-white "
+              aria-label="Quick view"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-[var(--color-text-secondary)] shadow-sm backdrop-blur-md opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all hover:text-[var(--color-text-primary)] hover:bg-white"
             >
               <Eye size={14} />
             </button>

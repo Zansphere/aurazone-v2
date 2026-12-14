@@ -28,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning>
         <Providers>
           {children}
+          {/* {children} */}
           <ToastProvider />
         </Providers>
       </body>

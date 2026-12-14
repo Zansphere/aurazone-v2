@@ -467,39 +467,88 @@ function ProductsContent() {
               </select>
             </div>
 
-            {/* Price Range Filter */}
-            <div>
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] mb-1.5 block">
-                Price Range (₹)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-2 text-sm outline-none"
-                />
-                <span className="text-[var(--color-text-tertiary)]">-</span>
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-2 text-sm outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPage(1);
-                    syncToUrl(1);
-                  }}
-                  className="rounded-xl bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors"
-                >
-                  Apply
-                </button>
-              </div>
-            </div>
+            {/* Price Range Dual Slider (From / To) */}
+            {(() => {
+              const PRICE_MIN = 0;
+              const PRICE_MAX = 50000;
+              const PRICE_STEP = 100;
+              const parsedMin = minPrice !== "" ? Number(minPrice) : PRICE_MIN;
+              const parsedMax = maxPrice !== "" ? Number(maxPrice) : PRICE_MAX;
+              const safeMax = Number.isFinite(parsedMax) ? Math.min(PRICE_MAX, Math.max(PRICE_MIN, parsedMax)) : PRICE_MAX;
+              const safeMin = Number.isFinite(parsedMin) ? Math.max(PRICE_MIN, Math.min(parsedMin, safeMax)) : PRICE_MIN;
+              const minPct = (safeMin / PRICE_MAX) * 100;
+              const maxPct = (safeMax / PRICE_MAX) * 100;
+
+              return (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-[var(--color-text-secondary)]">
+                      Price Range (₹)
+                    </label>
+                    <span className="text-xs font-semibold text-[var(--color-text-primary)] tabular-nums">
+                      ₹{safeMin.toLocaleString()} – ₹{safeMax.toLocaleString()}{safeMax >= PRICE_MAX ? "+" : ""}
+                    </span>
+                  </div>
+
+                  {/* Dual-thumb range slider */}
+                  <div className="relative h-7 flex items-center select-none">
+                    <div className="w-full h-1.5 rounded-full bg-[var(--color-border)] relative">
+                      <div
+                        className="absolute h-full rounded-full bg-[var(--color-primary)]"
+                        style={{ left: `${minPct}%`, right: `${100 - maxPct}%` }}
+                      />
+                    </div>
+
+                    <input
+                      type="range"
+                      aria-label="Minimum price"
+                      min={PRICE_MIN}
+                      max={PRICE_MAX}
+                      step={PRICE_STEP}
+                      value={safeMin}
+                      onChange={(e) => {
+                        const nextMin = Math.min(Number(e.target.value), safeMax);
+                        setMinPrice(nextMin > PRICE_MIN ? String(nextMin) : "");
+                      }}
+                      className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--color-primary)] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[var(--color-primary)] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow [&::-moz-range-thumb]:cursor-pointer"
+                    />
+
+                    <input
+                      type="range"
+                      aria-label="Maximum price"
+                      min={PRICE_MIN}
+                      max={PRICE_MAX}
+                      step={PRICE_STEP}
+                      value={safeMax}
+                      onChange={(e) => {
+                        const nextMax = Math.max(Number(e.target.value), safeMin);
+                        setMaxPrice(nextMax < PRICE_MAX ? String(nextMax) : "");
+                      }}
+                      className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent z-30 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--color-primary)] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[var(--color-primary)] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow [&::-moz-range-thumb]:cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <span className="text-[11px] text-[var(--color-text-tertiary)]">
+                      From <strong className="text-[var(--color-text-primary)]">₹{safeMin.toLocaleString()}</strong>
+                    </span>
+                    <span className="text-[11px] text-[var(--color-text-tertiary)]">
+                      To <strong className="text-[var(--color-text-primary)]">₹{safeMax.toLocaleString()}{safeMax >= PRICE_MAX ? "+" : ""}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPage(1);
+                        syncToUrl(1);
+                      }}
+                      className="rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* In-Stock Toggle */}

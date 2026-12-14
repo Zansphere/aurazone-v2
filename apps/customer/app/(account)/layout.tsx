@@ -36,7 +36,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
             {isAuthenticated ? "My Account" : "Account & Orders"}
           </h1>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 break-words [overflow-wrap:anywhere]">
             {isAuthenticated
               ? `Signed in as ${user?.fullName || user?.email}`
               : "Track your orders or sign in to manage your account"}

@@ -156,7 +156,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         ipAddress
       );
 
-      // Reject non-admin roles (STORE_MANAGER, CUSTOMER)
+      // Reject non-admin roles (CUSTOMER)
       if (user.role !== "SUPER_ADMIN") {
         return sendError(reply, "Access denied: Administrator privileges required", 403);
       }

@@ -1,16 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Bookmark, Tag, Check, Sparkles, X, Loader2 } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Tag, Check, Sparkles, X, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useAuthStore } from "@/stores/auth.store";
 import { useCartStore } from "@/stores/cart.store";
-import { useWishlistStore } from "@/stores/wishlist.store";
 import { useCouponStore } from "@/stores/coupon.store";
 import { toast } from "@/stores/toast.store";
 
 export default function CartPage() {
-  const { isAuthenticated } = useAuthStore();
   const {
     cart,
     isLoading: cartLoading,
@@ -19,16 +16,8 @@ export default function CartPage() {
     fetchCart,
     updateQuantity,
     removeItem,
-    addToCart,
     isItemMutating,
   } = useCartStore();
-
-  const {
-    items: savedItems,
-    removeItem: removeWishlistItem,
-    toggle: toggleWishlist,
-    fetchWishlist,
-  } = useWishlistStore();
 
   const {
     appliedCoupon,
@@ -43,13 +32,10 @@ export default function CartPage() {
 
   const [couponCode, setCouponCode] = useState("");
   const [localCouponError, setLocalCouponError] = useState("");
-  const [savingItemIds, setSavingItemIds] = useState<Record<string, boolean>>({});
-  const [movingItemIds, setMovingItemIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     fetchCart();
-    fetchWishlist();
-  }, [fetchCart, fetchWishlist]);
+  }, [fetchCart]);
 
   const items = cart?.items ?? [];
   const subtotal = Number(cart?.subtotal ?? 0);
@@ -80,48 +66,6 @@ export default function CartPage() {
     }
   };
 
-  const handleSaveForLater = async (item: any) => {
-    setSavingItemIds((prev) => ({ ...prev, [item.id]: true }));
-    try {
-      const prodId = item.productId || item.variant?.productId || item.variant?.product?.id;
-      if (prodId && isAuthenticated) {
-        toggleWishlist(prodId, item.variantId);
-      }
-      await removeItem(item.id);
-    } finally {
-      setSavingItemIds((prev) => {
-        const next = { ...prev };
-        delete next[item.id];
-        return next;
-      });
-    }
-  };
-
-  const handleMoveToCart = async (wish: any) => {
-    setMovingItemIds((prev) => ({ ...prev, [wish.id]: true }));
-    try {
-      const variant = wish.variant || wish.product?.variants?.[0];
-      const variantId = wish.variantId || variant?.id;
-      if (!variantId) return;
-
-      const preview = {
-        productName: wish.product?.name ?? "Product",
-        productSlug: wish.product?.slug ?? "",
-        imageUrl: variant?.images?.[0]?.url,
-        price: Number(variant?.price || 0),
-      };
-
-      await addToCart(variantId, 1, preview, false);
-      await removeWishlistItem(wish.id);
-    } finally {
-      setMovingItemIds((prev) => {
-        const next = { ...prev };
-        delete next[wish.id];
-        return next;
-      });
-    }
-  };
-
   const discountAmount = calculateDiscount(subtotal, cartItemInputs);
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const deliveryFee = discountedSubtotal >= 499 ? 0 : 49;
@@ -142,7 +86,7 @@ export default function CartPage() {
     );
   }
 
-  if (items.length === 0 && savedItems.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="section-container py-16 text-center">
         <ShoppingCart size={56} className="mx-auto text-[var(--color-text-tertiary)] mb-4" />
@@ -299,23 +243,6 @@ export default function CartPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            handleSaveForLater(item).catch((err: any) =>
-                              toast.error(err?.message || "Failed to save item")
-                            )
-                          }
-                          disabled={isItemMutating(item.id) || savingItemIds[item.id]}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-accent)] transition-colors disabled:opacity-40"
-                        >
-                          {savingItemIds[item.id] ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <Bookmark size={13} />
-                          )}
-                          Save for later
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
                             removeItem(item.id).catch((err: any) =>
                               toast.error(err?.message || "Failed to remove item")
                             )
@@ -337,44 +264,6 @@ export default function CartPage() {
               );
             })}
           </div>
-
-          {/* Saved for Later Section */}
-          {savedItems.length > 0 && (
-            <div className="pt-6 border-t border-[var(--color-border)]">
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-3 flex items-center gap-2">
-                <Bookmark size={16} /> Saved for Later ({savedItems.length})
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {savedItems.map((wish: any) => {
-                  const product = wish.product;
-                  const variant = wish.variant || product?.variants?.[0];
-                  const img = variant?.images?.[0]?.url;
-                  const isMovingThis = movingItemIds[wish.id];
-                  return (
-                    <div key={wish.id} className="flex gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-3 items-center">
-                      <div className="h-16 w-16 rounded-lg bg-[var(--color-bg-muted)] overflow-hidden shrink-0">
-                        {img ? <img src={img} alt={product?.name} className="h-full w-full object-cover" /> : <span className="text-xl">📦</span>}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[var(--color-text-primary)] truncate">{product?.name}</p>
-                        <p className="text-xs font-bold text-[var(--color-accent)] mt-0.5">₹{Number(variant?.price || 0).toLocaleString()}</p>
-                        <div className="mt-2 flex gap-2">
-                          <button
-                            onClick={() => handleMoveToCart(wish)}
-                            disabled={isMovingThis}
-                            className="text-[11px] font-semibold text-white bg-[var(--color-primary)] px-2.5 py-1 rounded-md hover:bg-[var(--color-primary-hover)] transition-colors disabled:opacity-50 inline-flex items-center gap-1"
-                          >
-                            {isMovingThis && <Loader2 size={11} className="animate-spin" />}
-                            {isMovingThis ? "Moving..." : "Move to Cart"}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Order Summary */}

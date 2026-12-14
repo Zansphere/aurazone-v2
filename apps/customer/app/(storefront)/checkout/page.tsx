@@ -861,6 +861,32 @@ function CheckoutContent() {
                             <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded shrink-0">Unavailable</span>
                           )}
                         </div>
+                        {item.variant?.attributes?.length > 0 && (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--color-text-secondary)]">
+                            {item.variant.attributes.map((a: any, idx: number) => {
+                              const val = String(a.value ?? "").trim();
+                              const isHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val);
+                              return (
+                                <span key={idx} className="inline-flex items-center gap-1 break-words">
+                                  {a.key && <span className="capitalize">{a.key}:</span>}
+                                  {isHex ? (
+                                    <span
+                                      className="inline-block h-3.5 w-3.5 rounded-full border border-[var(--color-border-strong)] shrink-0"
+                                      style={{ backgroundColor: val }}
+                                      title={val}
+                                      aria-label={`Color ${val}`}
+                                    />
+                                  ) : (
+                                    <span>{val}</span>
+                                  )}
+                                  {idx < item.variant.attributes.length - 1 && (
+                                    <span className="text-[var(--color-text-tertiary)]">·</span>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                         <p className="text-xs text-[var(--color-text-secondary)]">Qty: {item.quantity}</p>
                         {item.unavailableReason && (
                           <p className="text-[10px] text-rose-600 mt-0.5 font-medium">{item.unavailableReason}</p>

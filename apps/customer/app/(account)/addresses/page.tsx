@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { MapPin, Plus, Trash2, Star } from "lucide-react";
+import { MapPin, Plus, Trash2, Star, Edit2 } from "lucide-react";
 import { AuthGate } from "@/components/providers/AuthGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function AddressesPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: "", isDefault: false,
   });
@@ -80,14 +81,22 @@ export default function AddressesPage() {
     queryFn: () => api.get<any[]>("/users/addresses"),
   });
 
-  const createMutation = useMutation({
-    mutationFn: (data: any) => api.post("/users/addresses", data),
+  const resetForm = () => {
+    setShowForm(false);
+    setEditingAddressId(null);
+    setForm({ name: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: "", isDefault: false });
+    setFieldErrors({});
+    setSubmitError(null);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: { id?: string | null; data: any }) =>
+      payload.id
+        ? api.put(`/users/addresses/${payload.id}`, payload.data)
+        : api.post("/users/addresses", payload.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["addresses"] });
-      setShowForm(false);
-      setForm({ name: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: "", isDefault: false });
-      setFieldErrors({});
-      setSubmitError(null);
+      resetForm();
     },
     onError: (err: any) => {
       setSubmitError(err.message || "Failed to save address. Please check your inputs.");
@@ -117,17 +126,37 @@ export default function AddressesPage() {
       return;
     }
 
-    createMutation.mutate({
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      addressLine1: form.addressLine1.trim(),
-      addressLine2: form.addressLine2.trim() || undefined,
-      city: form.city.trim(),
-      state: form.state.trim(),
-      postalCode: form.postalCode.trim(),
-      country: "IN",
-      isDefault: form.isDefault,
+    saveMutation.mutate({
+      id: editingAddressId,
+      data: {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        addressLine1: form.addressLine1.trim(),
+        addressLine2: form.addressLine2.trim() || undefined,
+        city: form.city.trim(),
+        state: form.state.trim(),
+        postalCode: form.postalCode.trim(),
+        country: "IN",
+        isDefault: form.isDefault,
+      },
     });
+  };
+
+  const handleEditClick = (addr: any) => {
+    setEditingAddressId(addr.id);
+    setForm({
+      name: addr.name ?? "",
+      phone: addr.phone ?? "",
+      addressLine1: addr.addressLine1 ?? "",
+      addressLine2: addr.addressLine2 ?? "",
+      city: addr.city ?? "",
+      state: addr.state ?? "",
+      postalCode: addr.postalCode ?? "",
+      isDefault: Boolean(addr.isDefault),
+    });
+    setFieldErrors({});
+    setSubmitError(null);
+    setShowForm(true);
   };
 
   const addresses = data?.data ?? [];
@@ -137,8 +166,21 @@ export default function AddressesPage() {
       <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Saved Addresses</h2>
-        <button onClick={() => { setShowForm(!showForm); setSubmitError(null); setFieldErrors({}); }}
-          className="flex items-center gap-1 text-xs font-medium text-[var(--color-accent)] hover:underline">
+        <button
+          type="button"
+          onClick={() => {
+            if (showForm && !editingAddressId) {
+              resetForm();
+            } else {
+              setEditingAddressId(null);
+              setForm({ name: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postalCode: "", isDefault: false });
+              setFieldErrors({});
+              setSubmitError(null);
+              setShowForm(true);
+            }
+          }}
+          className="flex items-center gap-1 text-xs font-medium text-[var(--color-accent)] hover:underline"
+        >
           <Plus size={14} /> Add Address
         </button>
       </div>
@@ -250,17 +292,17 @@ export default function AddressesPage() {
           <div className="flex gap-2 pt-1">
             <button
               type="button"
-              onClick={() => { setShowForm(false); setSubmitError(null); }}
+              onClick={resetForm}
               className="rounded-lg border border-[var(--color-border)] px-4 py-2 text-xs hover:bg-[var(--color-bg-muted)] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={createMutation.isPending}
+              disabled={saveMutation.isPending}
               className="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors disabled:opacity-50"
             >
-              {createMutation.isPending ? "Saving..." : "Save Address"}
+              {saveMutation.isPending ? "Saving..." : editingAddressId ? "Update Address" : "Save Address"}
             </button>
           </div>
         </form>
@@ -304,7 +346,18 @@ export default function AddressesPage() {
               )}
               <button
                 type="button"
+                onClick={() => handleEditClick(addr)}
+                title="Edit address"
+                aria-label="Edit address"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+              >
+                <Edit2 size={14} />
+              </button>
+              <button
+                type="button"
                 onClick={() => setDeleteAddressId(addr.id)}
+                title="Delete address"
+                aria-label="Delete address"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-tertiary)] hover:bg-red-50 hover:text-red-500 transition-colors"
               >
                 <Trash2 size={14} />

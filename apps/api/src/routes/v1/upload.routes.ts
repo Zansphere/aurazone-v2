@@ -31,8 +31,8 @@ const uploadRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post('/presigned-url', async (request, reply) => {
     try {
-      // Only admins and store managers can upload
-      if (!request.user || !['SUPER_ADMIN', 'STORE_MANAGER'].includes(request.user.role)) {
+      // Only admins can upload
+      if (!request.user || request.user.role !== 'SUPER_ADMIN') {
         return sendError(reply, 'Forbidden: Insufficient permissions', 403);
       }
 

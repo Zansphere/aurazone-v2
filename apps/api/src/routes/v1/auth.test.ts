@@ -161,28 +161,6 @@ describe("Auth Routes", () => {
   });
 
   describe("POST /api/v1/auth/admin/login (TC-AUTH-016 & TC-AUTH-017)", () => {
-    it("returns 403 Forbidden when a non-admin user (STORE_MANAGER) attempts to log in", async () => {
-      vi.mocked(authService.loginWithEmail).mockResolvedValueOnce({
-        user: { id: "mgr_1", email: "manager@example.com", role: "STORE_MANAGER" },
-        accessToken: "mgr.access.token",
-        refreshToken: "mgr.refresh.token",
-      } as any);
-
-      const response = await app.inject({
-        method: "POST",
-        url: "/api/v1/auth/admin/login",
-        payload: {
-          email: "manager@example.com",
-          password: "password123",
-        },
-      });
-
-      expect(response.statusCode).toBe(403);
-      const json = JSON.parse(response.payload);
-      expect(json.success).toBe(false);
-      expect(json.message).toContain("Administrator privileges required");
-    });
-
     it("returns 403 Forbidden when a CUSTOMER attempts to log in via admin login", async () => {
       vi.mocked(authService.loginWithEmail).mockResolvedValueOnce({
         user: { id: "cust_1", email: "customer@example.com", role: "CUSTOMER" },

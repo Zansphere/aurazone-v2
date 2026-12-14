@@ -310,7 +310,13 @@ export default function StoresPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, d }: { id: string; d: Partial<StoreFormData> }) => api.put(`/admin/stores/${id}`, d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin", "stores"] }); setShowForm(false); setEditingStore(null); },
+    onSuccess: (_res, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "stores"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "store", id] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "audit-logs"] });
+      setShowForm(false);
+      setEditingStore(null);
+    },
   });
 
   const deleteMutation = useMutation({

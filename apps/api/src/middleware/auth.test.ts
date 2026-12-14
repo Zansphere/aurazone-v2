@@ -18,14 +18,10 @@ vi.mock("@aurazone/database", () => ({
         return { id: where?.id || "usr_12345", email: "buyer@example.com", isActive: true };
       }),
     },
-    storeManager: {
-      findMany: vi.fn(),
-    },
   },
 }));
 
-import { prisma } from "@aurazone/database";
-import { authenticate, optionalAuth, requireRole, requireStoreAccess } from "./auth.js";
+import { authenticate, optionalAuth, requireRole } from "./auth.js";
 import { env } from "../config/env.js";
 import type { FastifyRequest, FastifyReply } from "fastify";
 
@@ -208,7 +204,7 @@ describe("Auth Middleware - requireRole", () => {
     request.user = { userId: "cust_1", role: "CUSTOMER" } as any;
     const reply = createMockReply();
 
-    const guard = requireRole("SUPER_ADMIN", "STORE_MANAGER");
+    const guard = requireRole("SUPER_ADMIN");
     await guard(request, reply);
 
     expect(reply.statusCode).toBe(403);
@@ -223,54 +219,5 @@ describe("Auth Middleware - requireRole", () => {
     await guard(request, reply);
 
     expect(reply.statusCode).toBe(401);
-  });
-});
-
-describe("Auth Middleware - requireStoreAccess", () => {
-  it("allows SUPER_ADMIN to access any store", async () => {
-    const request = createMockRequest();
-    request.user = { userId: "super_1", role: "SUPER_ADMIN" } as any;
-    (request.params as any) = { storeId: "store_xyz" };
-    const reply = createMockReply();
-
-    const guard = requireStoreAccess("params", "storeId");
-    await guard(request, reply);
-
-    expect(reply.statusCode).toBe(200);
-    expect((reply as any).sentData).toBeNull();
-  });
-
-  it("allows STORE_MANAGER to access their assigned store", async () => {
-    vi.mocked(prisma.storeManager.findMany).mockResolvedValueOnce([
-      { id: "sm_1", userId: "mgr_1", storeId: "store_123" } as any,
-    ]);
-
-    const request = createMockRequest();
-    request.user = { userId: "mgr_1", role: "STORE_MANAGER" } as any;
-    (request.params as any) = { storeId: "store_123" };
-    const reply = createMockReply();
-
-    const guard = requireStoreAccess("params", "storeId");
-    await guard(request, reply);
-
-    expect(reply.statusCode).toBe(200);
-    expect((reply as any).sentData).toBeNull();
-  });
-
-  it("forbids STORE_MANAGER from accessing another store", async () => {
-    vi.mocked(prisma.storeManager.findMany).mockResolvedValueOnce([
-      { id: "sm_1", userId: "mgr_1", storeId: "store_123" } as any,
-    ]);
-
-    const request = createMockRequest();
-    request.user = { userId: "mgr_1", role: "STORE_MANAGER" } as any;
-    (request.params as any) = { storeId: "store_999" };
-    const reply = createMockReply();
-
-    const guard = requireStoreAccess("params", "storeId");
-    await guard(request, reply);
-
-    expect(reply.statusCode).toBe(403);
-    expect((reply as any).sentData.message).toContain("You do not have access to this store");
   });
 });

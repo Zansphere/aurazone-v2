@@ -22,6 +22,7 @@ class ApiClient {
     _isRetry = false
   ): Promise<ApiResponse<T>> {
     const guestSession = typeof window !== "undefined" ? localStorage.getItem("guest_session_id") : null;
+    const accessToken = typeof window !== "undefined" ? localStorage.getItem("customer_access_token") : null;
     
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...options,
@@ -29,6 +30,7 @@ class ApiClient {
       headers: {
         ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(guestSession ? { "x-guest-session": guestSession } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...options.headers,
       },
     });
@@ -68,7 +70,17 @@ class ApiClient {
           credentials: "include",
           headers: { "Content-Type": "application/json" },
         });
-        return res.ok;
+        if (!res.ok) return false;
+        try {
+          const json = await res.json();
+          const newToken = json?.data?.accessToken;
+          if (newToken && typeof window !== "undefined") {
+            localStorage.setItem("customer_access_token", newToken);
+          }
+        } catch {
+          // Cookie-only refresh is still valid
+        }
+        return true;
       } catch {
         return false;
       } finally {

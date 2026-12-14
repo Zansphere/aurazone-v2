@@ -60,6 +60,8 @@ export default function ActivityLogTab({
       if (storeId && entity) params.set("entityId", storeId);
       return api.get<AuditLog[]>(`/admin/audit-logs?${params}`);
     },
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const logs: AuditLog[] = (data as any)?.data ?? [];

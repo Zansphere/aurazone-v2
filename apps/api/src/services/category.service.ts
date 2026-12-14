@@ -15,8 +15,14 @@ export async function listCategories(opts?: {
 }): Promise<{ categories: Category[]; total: number }> {
   const where: Prisma.CategoryWhereInput = {};
 
-  // Exclude soft-deleted by default
+  // Exclude soft-deleted by default (and categories belonging to deleted/inactive stores)
   if (!opts?.includeDeleted) where.deletedAt = null;
+  if (!opts?.includeDeleted || opts?.activeOnly) {
+    where.store = {
+      ...(!opts?.includeDeleted ? { deletedAt: null } : {}),
+      ...(opts?.activeOnly ? { isActive: true } : {}),
+    };
+  }
 
   if (opts?.storeId) where.storeId = opts.storeId;
   else if (opts?.storeIds) where.storeId = { in: opts.storeIds };
@@ -43,7 +49,13 @@ export async function listCategories(opts?: {
           orderBy: { sortOrder: "asc" },
           select: { id: true, name: true, slug: true, isActive: true },
         },
-        _count: { select: { products: { where: { deletedAt: null } } } },
+        _count: {
+          select: {
+            products: {
+              where: opts?.activeOnly ? { deletedAt: null, isActive: true } : { deletedAt: null },
+            },
+          },
+        },
       },
     }),
     prisma.category.count({ where }),
@@ -61,11 +73,11 @@ export async function getCategoryById(id: string) {
       parent: { select: { id: true, name: true, slug: true } },
       children: { where: { deletedAt: null }, orderBy: { sortOrder: "asc" } },
       attributeTemplates: { orderBy: { sortOrder: "asc" } },
-      _count: { select: { products: true } },
+      _count: { select: { products: { where: { deletedAt: null } } } },
     },
   });
 
-  if (!category) {
+  if (!category || category.deletedAt) {
     throw Object.assign(new Error("Category not found"), { statusCode: 404 });
   }
 
@@ -87,7 +99,7 @@ export async function getCategoryBySlug(storeSlug: string, categorySlug: string)
         where: { isActive: true, deletedAt: null },
         orderBy: { sortOrder: "asc" },
       },
-      _count: { select: { products: true } },
+      _count: { select: { products: { where: { deletedAt: null, isActive: true } } } },
     },
   });
 

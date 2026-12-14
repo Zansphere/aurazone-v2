@@ -30,7 +30,6 @@ export interface ParsedSpreadsheetRow {
 
 export interface ProcessImportOptions {
   adminId: string;
-  allowedStoreIds: string[] | null;
   uploadedImagesMap?: Record<string, string>;
 }
 
@@ -380,13 +379,10 @@ export async function processCatalogImportJob(
 
           const row: CatalogImportRowInput = parsed.data;
 
-          // 1. Resolve store & authorization
+          // 1. Resolve store
           const storeId = storeMap.get(row.store_slug);
           if (!storeId) {
             throw new Error(`Store "${row.store_slug}" not found`);
-          }
-          if (options.allowedStoreIds && !options.allowedStoreIds.includes(storeId)) {
-            throw new Error(`You do not have permission to import into store "${row.store_slug}"`);
           }
 
           // 2. Resolve category

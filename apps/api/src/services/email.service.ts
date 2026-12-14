@@ -1,5 +1,13 @@
 import nodemailer from 'nodemailer';
+import fs from 'node:fs';
+import path from 'node:path';
 import { env } from '../config/env.js';
+
+const EMAIL_LOGO_PATH = [
+  path.resolve(process.cwd(), 'src/assets/aurazone-logo.png'),
+  path.resolve(process.cwd(), 'apps/api/src/assets/aurazone-logo.png'),
+].find((p) => fs.existsSync(p));
+const HAS_EMAIL_LOGO = Boolean(EMAIL_LOGO_PATH);
 
 // Configure Nodemailer with environment variables and sensible fallbacks
 const smtpHost = env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.ethereal.email';
@@ -80,6 +88,17 @@ async function dispatchEmail(payload: EmailPayload, maxRetries = 2): Promise<voi
           subject,
           text: text || htmlToPlainText(html),
           html,
+          ...(HAS_EMAIL_LOGO
+            ? {
+                attachments: [
+                  {
+                    filename: 'aurazone-logo.png',
+                    path: EMAIL_LOGO_PATH,
+                    cid: 'aurazone-logo',
+                  },
+                ],
+              }
+            : {}),
           ...(replyTo || process.env.SMTP_REPLY_TO ? { replyTo: replyTo || process.env.SMTP_REPLY_TO } : {}),
         });
         console.log(`[EmailService] Email sent successfully to ${to} (Message ID: ${info.messageId})`);
@@ -133,7 +152,10 @@ const createEmailWrapper = (title: string, bodyContent: string) => `
 <body>
   <div class="container">
     <div class="header">
-      <a href="${env.CUSTOMER_URL}" class="logo">AuraZone</a>
+      <a href="${env.CUSTOMER_URL}" class="logo" style="display: inline-flex; align-items: center; gap: 10px;">
+        ${HAS_EMAIL_LOGO ? `<img src="cid:aurazone-logo" alt="AuraZone" width="36" height="24" style="display: inline-block; vertical-align: middle; border-radius: 4px; background: #ffffff; padding: 2px;" />` : ""}
+        <span style="vertical-align: middle;">AuraZone</span>
+      </a>
     </div>
     <div class="content">
       ${bodyContent}

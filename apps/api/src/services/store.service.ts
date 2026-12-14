@@ -31,7 +31,14 @@ export async function listStores(opts?: {
       orderBy: { sortOrder: "asc" },
       skip: opts?.skip ?? 0,
       take: opts?.take ?? 50,
-      include: { _count: { select: { categories: true, products: true } } },
+      include: {
+        _count: {
+          select: {
+            categories: { where: { deletedAt: null } },
+            products: { where: { deletedAt: null } },
+          },
+        },
+      },
     }),
     prisma.store.count({ where }),
   ]);
@@ -54,7 +61,7 @@ export async function getStoreBySlug(slug: string) {
           },
         },
       },
-      _count: { select: { products: true } },
+      _count: { select: { products: { where: { deletedAt: null } } } },
     },
   });
 
@@ -72,11 +79,16 @@ export async function getStoreById(id: string) {
     include: {
       categories: { where: { deletedAt: null }, orderBy: { sortOrder: "asc" } },
       attributeTemplates: { orderBy: { sortOrder: "asc" } },
-      _count: { select: { products: true, categories: true } },
+      _count: {
+        select: {
+          products: { where: { deletedAt: null } },
+          categories: { where: { deletedAt: null } },
+        },
+      },
     },
   });
 
-  if (!store) {
+  if (!store || store.deletedAt) {
     throw Object.assign(new Error("Store not found"), { statusCode: 404 });
   }
 
@@ -195,7 +207,28 @@ export async function updateStore(
       entity: "STORE",
       entityId: id,
       entityName: updated.name,
-      changes: { before: { name: before.name, isActive: before.isActive }, after: { name: updated.name, isActive: updated.isActive } },
+      changes: {
+        before: {
+          name: before.name,
+          slug: before.slug,
+          description: before.description,
+          logoUrl: before.logoUrl,
+          bannerUrl: before.bannerUrl,
+          accentColor: before.accentColor,
+          isActive: before.isActive,
+          sortOrder: before.sortOrder,
+        },
+        after: {
+          name: updated.name,
+          slug: updated.slug,
+          description: updated.description,
+          logoUrl: updated.logoUrl,
+          bannerUrl: updated.bannerUrl,
+          accentColor: updated.accentColor,
+          isActive: updated.isActive,
+          sortOrder: updated.sortOrder,
+        },
+      },
     });
   }
 

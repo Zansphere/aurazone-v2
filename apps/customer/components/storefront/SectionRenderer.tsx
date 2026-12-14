@@ -2,8 +2,8 @@
 
 import { ProductCard } from "@/components/product/ProductCard";
 import Link from "next/link";
-import { ChevronRight, ShoppingBag, Shirt, Footprints, Sparkles, Home, Gamepad2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, ShoppingBag, Shirt, Footprints, Sparkles, Home, Gamepad2 } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 interface Section {
   id: string;
@@ -100,36 +100,119 @@ function ProductCarousel({ section, products }: { section: Section; products: an
 
   if (content.storeId) filtered = products.filter((p) => p.store?.id === content.storeId);
   if (content.categoryId) filtered = products.filter((p) => p.category?.id === content.categoryId);
-  filtered = filtered.slice(0, content.maxItems ?? content.limit ?? 8);
+  filtered = filtered.slice(0, content.maxItems ?? content.limit ?? 12);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollButtons = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollButtons();
+    window.addEventListener("resize", updateScrollButtons);
+    return () => window.removeEventListener("resize", updateScrollButtons);
+  }, [filtered.length, updateScrollButtons]);
+
+  const scrollByAmount = (direction: "left" | "right") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = Math.max(el.clientWidth * 0.75, 260);
+    el.scrollBy({ left: direction === "left" ? -distance : distance, behavior: "smooth" });
+  };
+
+  const viewAllHref = content.categoryId
+    ? `/products?categoryId=${content.categoryId}`
+    : content.storeId
+    ? `/products?storeId=${content.storeId}`
+    : "/products";
 
   return (
     <div>
-      {(section.title || section.subtitle || content.heading) && (
-        <div className="flex items-end justify-between mb-5">
-          <div>
+      <div className="flex items-end justify-between gap-4 mb-5">
+        <div>
+          {(content.heading ?? section.title) && (
             <h2 className="text-xl font-bold text-[var(--color-text-primary)]">
               {content.heading ?? section.title}
             </h2>
-            {section.subtitle && (
-              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{section.subtitle}</p>
-            )}
-          </div>
+          )}
+          {section.subtitle && (
+            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{section.subtitle}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {filtered.length > 0 && (
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollByAmount("left")}
+                disabled={!canScrollLeft}
+                aria-label="Scroll products left"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-sm transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-35 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByAmount("right")}
+                disabled={!canScrollRight}
+                aria-label="Scroll products right"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-sm transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-35 disabled:cursor-not-allowed"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
           <Link
-            href={content.categoryId ? `/products?categoryId=${content.categoryId}` : "/products"}
+            href={viewAllHref}
             className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-accent)] transition-colors shrink-0"
           >
             View all <ChevronRight size={16} />
           </Link>
         </div>
-      )}
-      <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory">
-        {filtered.map((product) => (
-          <div key={product.id ?? product.slug} className="w-44 shrink-0 snap-start md:w-52">
-            <ProductCard product={product} />
-          </div>
-        ))}
-        {filtered.length === 0 && (
-          <p className="text-sm text-[var(--color-text-tertiary)] py-8">No products to show.</p>
+      </div>
+
+      <div className="relative group/carousel">
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={() => scrollByAmount("left")}
+            aria-label="Scroll left"
+            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)]/95 text-[var(--color-text-primary)] shadow-md backdrop-blur-sm transition-opacity hover:bg-[var(--color-bg-surface)]"
+          >
+            <ChevronLeft size={18} />
+          </button>
+        )}
+
+        <div
+          ref={scrollRef}
+          onScroll={updateScrollButtons}
+          className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth"
+        >
+          {filtered.map((product) => (
+            <div key={product.id ?? product.slug} className="w-44 shrink-0 snap-start md:w-52">
+              <ProductCard product={product} />
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <p className="text-sm text-[var(--color-text-tertiary)] py-8">No products to show.</p>
+          )}
+        </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={() => scrollByAmount("right")}
+            aria-label="Scroll right"
+            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)]/95 text-[var(--color-text-primary)] shadow-md backdrop-blur-sm transition-opacity hover:bg-[var(--color-bg-surface)]"
+          >
+            <ChevronRight size={18} />
+          </button>
         )}
       </div>
     </div>

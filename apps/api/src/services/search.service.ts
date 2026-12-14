@@ -131,6 +131,7 @@ export class SearchService {
       prisma.category.findMany({
         where: {
           isActive: true,
+          deletedAt: null,
           name: { contains: q, mode: "insensitive" },
         },
         take: 4,
@@ -277,14 +278,19 @@ export class SearchService {
 
     // Price filter
     if (opts.minPrice !== undefined || opts.maxPrice !== undefined) {
-      where.variants = {
-        some: {
-          isAvailable: true,
-          deletedAt: null,
-          ...(opts.minPrice !== undefined && { price: { gte: opts.minPrice } }),
-          ...(opts.maxPrice !== undefined && { price: { lte: opts.maxPrice } }),
-        },
-      };
+      const priceFilter: { gte?: number; lte?: number } = {};
+      if (opts.minPrice !== undefined && !Number.isNaN(opts.minPrice)) priceFilter.gte = opts.minPrice;
+      if (opts.maxPrice !== undefined && !Number.isNaN(opts.maxPrice)) priceFilter.lte = opts.maxPrice;
+
+      if (Object.keys(priceFilter).length > 0) {
+        where.variants = {
+          some: {
+            isAvailable: true,
+            deletedAt: null,
+            price: priceFilter,
+          },
+        };
+      }
     }
 
     // Stock availability filter

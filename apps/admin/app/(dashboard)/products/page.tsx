@@ -47,13 +47,15 @@ export default function ProductsPage() {
     queryFn: () => api.get<Store[]>("/admin/stores"),
   });
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isPending, isPaused, isError, error, refetch } = useQuery({
     queryKey: ["admin", "products", search, storeFilter, page],
     queryFn: () =>
       api.get<Product[]>(
         `/admin/products?search=${search}${storeFilter ? `&storeId=${storeFilter}` : ""}&skip=${(page - 1) * 20}&take=20`
       ),
   });
+
+  const isOffline = isPaused && !data;
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/products/${id}`),
@@ -271,12 +273,14 @@ export default function ProductsPage() {
           </tbody>
         </table>
 
-        {!isLoading && isError && (
+        {!isLoading && (isError || isOffline) && (
           <div className="p-12 text-center space-y-3">
             <Package size={40} className="mx-auto text-[var(--color-danger)] mb-1" />
             <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Failed to load products</h3>
             <p className="text-xs text-[var(--color-text-secondary)]">
-              {(error as Error)?.message || "Could not reach the server. Please check your connection."}
+              {isOffline
+                ? "You appear to be offline. Please check your internet connection."
+                : (error as Error)?.message || "Could not reach the server. Please check your connection."}
             </p>
             <button
               type="button"
@@ -288,7 +292,7 @@ export default function ProductsPage() {
           </div>
         )}
 
-        {!isLoading && !isError && products.length === 0 && (
+        {!isPending && !isError && !isOffline && products.length === 0 && (
           <div className="p-12 text-center">
             <Package size={40} className="mx-auto text-[var(--color-text-tertiary)] mb-3" />
             <h3 className="text-sm font-medium text-[var(--color-text-primary)]">No products yet</h3>

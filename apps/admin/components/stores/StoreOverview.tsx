@@ -35,6 +35,8 @@ export default function StoreOverview({ store }: { store: Store }) {
     mutationFn: (data: any) => api.put(`/admin/stores/${store.id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "store", store.id] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "stores"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "audit-logs"] });
       setEditing(false);
     },
   });

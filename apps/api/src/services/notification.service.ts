@@ -8,7 +8,7 @@ export interface StaffNotificationPayload {
 }
 
 /**
- * Creates in-app notifications for SUPER_ADMINs and relevant STORE_MANAGERs.
+ * Creates in-app notifications for SUPER_ADMINs.
  */
 export async function createStaffNotification(
   tx: Prisma.TransactionClient | typeof prisma,
@@ -23,29 +23,8 @@ export async function createStaffNotification(
         select: { id: true },
       })) ?? [];
 
-    let storeManagers: Array<{ id: string }> = [];
-    if (opts.storeIds && opts.storeIds.length > 0) {
-      storeManagers =
-        (await tx.user.findMany({
-          where: {
-            role: "STORE_MANAGER",
-            managedStores: { some: { storeId: { in: opts.storeIds } } },
-          },
-          select: { id: true },
-        })) ?? [];
-    } else {
-      storeManagers =
-        (await tx.user.findMany({
-          where: { role: "STORE_MANAGER" },
-          select: { id: true },
-        })) ?? [];
-    }
-
     const uniqueUserIds = Array.from(
-      new Set([
-        ...(Array.isArray(superAdmins) ? superAdmins.map((u) => u.id) : []),
-        ...(Array.isArray(storeManagers) ? storeManagers.map((u) => u.id) : []),
-      ])
+      new Set(Array.isArray(superAdmins) ? superAdmins.map((u) => u.id) : [])
     ).filter(Boolean);
 
     if (uniqueUserIds.length === 0) return 0;

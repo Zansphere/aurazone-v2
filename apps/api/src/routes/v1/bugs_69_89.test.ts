@@ -443,15 +443,12 @@ describe("Bugs 69-89 Test Suite", () => {
       expect(body.error).toMatch(/must be a boolean/i);
     });
 
-    it("Bug 83 & Bug 84: createStaffNotification creates notifications for admin and store managers", async () => {
+    it("Bug 83 & Bug 84: createStaffNotification creates notifications for admins", async () => {
       const { createStaffNotification } = await import("../../services/notification.service.js");
 
       vi.mocked(prisma.user.findMany).mockImplementation((async (query: any) => {
         if (query?.where?.role === "SUPER_ADMIN") {
           return [{ id: "admin-1" }] as any;
-        }
-        if (query?.where?.role === "STORE_MANAGER") {
-          return [{ id: "manager-1" }] as any;
         }
         return [] as any;
       }) as any);
@@ -462,11 +459,10 @@ describe("Bugs 69-89 Test Suite", () => {
         body: "Order #AZ-1001 placed for ₹1,200",
       });
 
-      expect(count).toBe(2);
+      expect(count).toBe(1);
       expect(prisma.notificationHistory.createMany).toHaveBeenCalledWith({
         data: expect.arrayContaining([
           expect.objectContaining({ userId: "admin-1", title: "New Order Placed" }),
-          expect.objectContaining({ userId: "manager-1", title: "New Order Placed" }),
         ]),
       });
     });

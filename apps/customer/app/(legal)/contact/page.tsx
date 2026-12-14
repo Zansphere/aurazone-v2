@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, MessageSquare } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import { ArrowLeft, Mail, Phone, MapPin, Clock, Send, CheckCircle2, MessageSquare } from "lucide-react";
 
 export default function ContactUsPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -11,24 +14,43 @@ export default function ContactUsPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    // Simulate sending inquiry / dispatching notification
-    setTimeout(() => {
-      setSubmitting(false);
+    setSubmitError("");
+    try {
+      await api.post("/contact", {
+        name: name.trim(),
+        email: email.trim(),
+        subject,
+        orderNumber: orderNumber.trim() || undefined,
+        message: message.trim(),
+      });
       setSubmitted(true);
       setName("");
       setEmail("");
       setSubject("");
       setOrderNumber("");
       setMessage("");
-    }, 1000);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to send inquiry. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="section-container py-10 max-w-5xl">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] mb-6 transition-colors"
+      >
+        <ArrowLeft size={16} /> Back
+      </button>
+
       <div className="text-center max-w-2xl mx-auto mb-12">
         <h1 className="text-3xl font-extrabold text-[var(--color-text-primary)]">Contact Support</h1>
         <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
@@ -127,6 +149,11 @@ export default function ContactUsPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {submitError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+                  {submitError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-1.5 block">

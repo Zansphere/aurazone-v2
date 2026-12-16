@@ -148,7 +148,7 @@ export default function StoreDetailPage() {
           {activeTab === "categories" && <CategoriesTab storeId={storeId} />}
           {activeTab === "attributes" && <AttributesTab storeId={storeId} />}
           {activeTab === "products" && <ProductsTab storeId={storeId} />}
-          {activeTab === "activity" && <ActivityLogTab storeId={storeId} entity="STORE" />}
+          {activeTab === "activity" && <ActivityLogTab storeId={storeId} />}
         </div>
       </div>
     </div>

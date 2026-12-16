@@ -58,6 +58,7 @@ export default function ActivityLogTab({
       const params = new URLSearchParams({ take: "50" });
       if (entity) params.set("entity", entity);
       if (storeId && entity) params.set("entityId", storeId);
+      else if (storeId) params.set("storeId", storeId);
       return api.get<AuditLog[]>(`/admin/audit-logs?${params}`);
     },
     staleTime: 0,

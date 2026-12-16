@@ -33,6 +33,7 @@ export async function logAction(params: AuditLogParams) {
 export async function getAuditLogs(opts: {
   entity?: string;
   entityId?: string;
+  storeId?: string;
   adminId?: string;
   skip?: number;
   take?: number;
@@ -41,6 +42,24 @@ export async function getAuditLogs(opts: {
   if (opts.entity) where.entity = opts.entity;
   if (opts.entityId) where.entityId = opts.entityId;
   if (opts.adminId) where.adminId = opts.adminId;
+
+  if (opts.storeId) {
+    const [products, categories] = await Promise.all([
+      prisma.product.findMany({ where: { storeId: opts.storeId }, select: { id: true } }),
+      prisma.category.findMany({ where: { storeId: opts.storeId }, select: { id: true } }),
+    ]);
+    const productIds = products.map((p) => p.id);
+    const categoryIds = categories.map((c) => c.id);
+
+    const orFilters: any[] = [{ entity: "STORE", entityId: opts.storeId }];
+    if (productIds.length > 0) {
+      orFilters.push({ entity: "PRODUCT", entityId: { in: productIds } });
+    }
+    if (categoryIds.length > 0) {
+      orFilters.push({ entity: "CATEGORY", entityId: { in: categoryIds } });
+    }
+    where.OR = orFilters;
+  }
 
   const [logs, total] = await Promise.all([
     prisma.adminAuditLog.findMany({

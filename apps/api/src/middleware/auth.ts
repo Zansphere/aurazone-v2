@@ -141,9 +141,13 @@ export async function authenticate(
   request: FastifyRequest,
   reply: FastifyReply
 ): Promise<void> {
+  const bearerToken = request.headers.authorization?.replace("Bearer ", "");
+  const isAdminPortal = request.headers["x-auth-portal"] === "admin";
   const token =
-    request.cookies?.access_token ??
-    request.headers.authorization?.replace("Bearer ", "");
+    bearerToken ??
+    (isAdminPortal
+      ? request.cookies?.admin_access_token ?? request.cookies?.access_token
+      : request.cookies?.access_token ?? request.cookies?.admin_access_token);
 
   if (!token) {
     return sendError(reply, "Authentication required", 401);
@@ -171,8 +175,13 @@ export function requireRole(...roles: Role[]) {
  * Optional auth — attaches user if token present, but doesn't block.
  */
 export async function optionalAuth(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  const token = request.cookies?.access_token ??
-    request.headers.authorization?.replace("Bearer ", "");
+  const bearerToken = request.headers.authorization?.replace("Bearer ", "");
+  const isAdminPortal = request.headers["x-auth-portal"] === "admin";
+  const token =
+    bearerToken ??
+    (isAdminPortal
+      ? request.cookies?.admin_access_token ?? request.cookies?.access_token
+      : request.cookies?.access_token ?? request.cookies?.admin_access_token);
 
   if (!token) return;
 
@@ -202,12 +211,15 @@ export function generateTokens(payload: Omit<JwtPayload, "iat" | "exp">) {
 export function setAuthCookies(
   reply: FastifyReply,
   accessToken: string,
-  refreshToken: string
+  refreshToken: string,
+  portal: "customer" | "admin" = "customer"
 ): void {
   const cookieDomain = env.COOKIE_DOMAIN === "localhost" ? undefined : env.COOKIE_DOMAIN;
   const sameSite = env.NODE_ENV === "production" ? "none" : "lax";
+  const accessCookieName = portal === "admin" ? "admin_access_token" : "access_token";
+  const refreshCookieName = portal === "admin" ? "admin_refresh_token" : "refresh_token";
 
-  reply.setCookie("access_token", accessToken, {
+  reply.setCookie(accessCookieName, accessToken, {
     httpOnly: true,
     secure: env.COOKIE_SECURE,
     sameSite,
@@ -216,7 +228,7 @@ export function setAuthCookies(
     maxAge: 15 * 60, // 15 minutes
   });
 
-  reply.setCookie("refresh_token", refreshToken, {
+  reply.setCookie(refreshCookieName, refreshToken, {
     httpOnly: true,
     secure: env.COOKIE_SECURE,
     sameSite,
@@ -229,7 +241,10 @@ export function setAuthCookies(
 /**
  * Clear auth cookies.
  */
-export function clearAuthCookies(reply: FastifyReply): void {
+export function clearAuthCookies(
+  reply: FastifyReply,
+  portal: "customer" | "admin" = "customer"
+): void {
   const cookieDomain = env.COOKIE_DOMAIN === "localhost" ? undefined : env.COOKIE_DOMAIN;
   const sameSite = env.NODE_ENV === "production" ? "none" : "lax";
   const baseOpts = {
@@ -237,8 +252,13 @@ export function clearAuthCookies(reply: FastifyReply): void {
     secure: env.COOKIE_SECURE,
     sameSite: sameSite as "none" | "lax",
   };
-  reply.clearCookie("access_token", { ...baseOpts, path: "/" });
-  reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth" });
-  // Also clear the old path so legacy cookies don't cause infinite 401 loops
-  reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth/refresh" });
+  if (portal === "admin") {
+    reply.clearCookie("admin_access_token", { ...baseOpts, path: "/" });
+    reply.clearCookie("admin_refresh_token", { ...baseOpts, path: "/api/v1/auth" });
+  } else {
+    reply.clearCookie("access_token", { ...baseOpts, path: "/" });
+    reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth" });
+    // Also clear the old path so legacy cookies don't cause infinite 401 loops
+    reply.clearCookie("refresh_token", { ...baseOpts, path: "/api/v1/auth/refresh" });
+  }
 }

@@ -784,6 +784,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const { logs, total } = await auditLogService.getAuditLogs({
       entity: query.entity,
       entityId: query.entityId,
+      storeId: query.storeId,
       adminId: query.adminId,
       skip,
       take,

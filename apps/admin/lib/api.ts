@@ -22,10 +22,14 @@ class ApiClient {
     options: RequestInit = {},
     _isRetry = false
   ): Promise<ApiResponse<T>> {
-    const headers: Record<string, string> = { "Content-Type": "application/json", ...(options.headers as Record<string, string>) };
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "x-auth-portal": "admin",
+      ...(options.headers as Record<string, string>),
+    };
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("accessToken");
-      if (token && !headers["Authorization"]) {
+      if (token && token !== "undefined" && token !== "null" && !headers["Authorization"]) {
         headers["Authorization"] = `Bearer ${token}`;
       }
     }
@@ -73,9 +77,27 @@ class ApiClient {
         const res = await fetch(`${this.baseUrl}/auth/refresh`, {
           method: "POST",
           credentials: "include",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-auth-portal": "admin",
+          },
         });
-        return res.ok;
+        if (!res.ok) {
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("accessToken");
+          }
+          return false;
+        }
+        try {
+          const json = await res.json();
+          const newToken = json?.data?.accessToken;
+          if (newToken && typeof window !== "undefined") {
+            localStorage.setItem("accessToken", newToken);
+          }
+        } catch {
+          // Cookie-only refresh is still valid
+        }
+        return true;
       } catch {
         return false;
       } finally {

@@ -29,49 +29,49 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (request, reply) => {
-    const parsed = signupSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return sendError(reply, parsed.error.errors[0].message, 400);
-    }
-
-    try {
-      const guestSession = request.headers["x-guest-session"] as string | undefined;
-      const { deviceInfo, ipAddress } = getClientMetadata(request);
-
-      const { user, accessToken, refreshToken, verificationToken } = await authService.signupWithEmail(
-        parsed.data.email,
-        parsed.data.password,
-        parsed.data.fullName,
-        guestSession,
-        deviceInfo,
-        ipAddress
-      );
-
-      setAuthCookies(reply, accessToken, refreshToken);
-
-      // Send verification email in background
-      if (verificationToken) {
-        const verifyUrl = `${env.CUSTOMER_URL}/verify?token=${verificationToken}`;
-        EmailService.sendEmailVerification(user.email!, verifyUrl).catch((err) => {
-          fastify.log.error(err, "Failed to send verification email");
-        });
+      const parsed = signupSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendError(reply, parsed.error.errors[0].message, 400);
       }
 
-      return sendSuccess(reply, {
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          role: user.role,
-          isEmailVerified: user.isEmailVerified,
-        },
-        accessToken,
-        refreshToken,
-      }, 201);
-    } catch (err: unknown) {
-      return handleRouteError(reply, err);
-    }
-  });
+      try {
+        const guestSession = request.headers["x-guest-session"] as string | undefined;
+        const { deviceInfo, ipAddress } = getClientMetadata(request);
+
+        const { user, accessToken, refreshToken, verificationToken } = await authService.signupWithEmail(
+          parsed.data.email,
+          parsed.data.password,
+          parsed.data.fullName,
+          guestSession,
+          deviceInfo,
+          ipAddress
+        );
+
+        setAuthCookies(reply, accessToken, refreshToken);
+
+        // Send verification email in background
+        if (verificationToken) {
+          const verifyUrl = `${env.CUSTOMER_URL}/verify?token=${verificationToken}`;
+          EmailService.sendEmailVerification(user.email!, verifyUrl).catch((err) => {
+            fastify.log.error(err, "Failed to send verification email");
+          });
+        }
+
+        return sendSuccess(reply, {
+          user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            role: user.role,
+            isEmailVerified: user.isEmailVerified,
+          },
+          accessToken,
+          refreshToken,
+        }, 201);
+      } catch (err: unknown) {
+        return handleRouteError(reply, err);
+      }
+    });
 
   // ─── POST /login ──────────────────────────────────────────────
   fastify.post(
@@ -85,48 +85,49 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (request, reply) => {
-    const parsed = loginSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return sendError(reply, parsed.error.errors[0].message, 400);
-    }
-
-    try {
-      const guestSession = request.headers["x-guest-session"] as string | undefined;
-      const { deviceInfo, ipAddress } = getClientMetadata(request);
-
-      const { user, accessToken, refreshToken } = await authService.loginWithEmail(
-        parsed.data.email,
-        parsed.data.password,
-        guestSession,
-        deviceInfo,
-        ipAddress
-      );
-
-      // If logging in via admin portal scope, verify administrative role
-      const isExplicitAdminPortal =
-        request.headers["x-auth-portal"] === "admin" ||
-        (request.body as any)?.portal === "admin";
-      if (isExplicitAdminPortal && user.role !== "SUPER_ADMIN") {
-        return sendError(reply, "Access denied: Administrator privileges required", 403);
+      const parsed = loginSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendError(reply, parsed.error.errors[0].message, 400);
       }
 
-      setAuthCookies(reply, accessToken, refreshToken);
+      try {
+        const guestSession = request.headers["x-guest-session"] as string | undefined;
+        const { deviceInfo, ipAddress } = getClientMetadata(request);
 
-      return sendSuccess(reply, {
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          role: user.role,
-          isEmailVerified: user.isEmailVerified,
-        },
-        accessToken,
-        refreshToken,
-      });
-    } catch (err: unknown) {
-      return handleRouteError(reply, err);
-    }
-  });
+        const { user, accessToken, refreshToken } = await authService.loginWithEmail(
+          parsed.data.email,
+          parsed.data.password,
+          guestSession,
+          deviceInfo,
+          ipAddress
+        );
+
+        // If logging in via admin portal scope, verify administrative role
+        const isExplicitAdminPortal =
+          request.headers["x-auth-portal"] === "admin" ||
+          (request.body as any)?.portal === "admin";
+        if (isExplicitAdminPortal && user.role !== "SUPER_ADMIN") {
+          return sendError(reply, "Access denied: Administrator privileges required", 403);
+        }
+
+        setAuthCookies(reply, accessToken, refreshToken);
+
+        return sendSuccess(reply, {
+          user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            role: user.role,
+            isEmailVerified: user.isEmailVerified,
+            avatar: user.avatar
+          },
+          accessToken,
+          refreshToken,
+        });
+      } catch (err: unknown) {
+        return handleRouteError(reply, err);
+      }
+    });
 
   // ─── POST /admin/login — Dedicated Admin Authentication Route ──
   fastify.post(
@@ -140,44 +141,44 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (request, reply) => {
-    const parsed = loginSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return sendError(reply, parsed.error.errors[0].message, 400);
-    }
-
-    try {
-      const { deviceInfo, ipAddress } = getClientMetadata(request);
-
-      const { user, accessToken, refreshToken } = await authService.loginWithEmail(
-        parsed.data.email,
-        parsed.data.password,
-        undefined,
-        deviceInfo,
-        ipAddress
-      );
-
-      // Reject non-admin roles (CUSTOMER)
-      if (user.role !== "SUPER_ADMIN") {
-        return sendError(reply, "Access denied: Administrator privileges required", 403);
+      const parsed = loginSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendError(reply, parsed.error.errors[0].message, 400);
       }
 
-      setAuthCookies(reply, accessToken, refreshToken);
+      try {
+        const { deviceInfo, ipAddress } = getClientMetadata(request);
 
-      return sendSuccess(reply, {
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          role: user.role,
-          isEmailVerified: user.isEmailVerified,
-        },
-        accessToken,
-        refreshToken,
-      });
-    } catch (err: unknown) {
-      return handleRouteError(reply, err);
-    }
-  });
+        const { user, accessToken, refreshToken } = await authService.loginWithEmail(
+          parsed.data.email,
+          parsed.data.password,
+          undefined,
+          deviceInfo,
+          ipAddress
+        );
+
+        // Reject non-admin roles (CUSTOMER)
+        if (user.role !== "SUPER_ADMIN") {
+          return sendError(reply, "Access denied: Administrator privileges required", 403);
+        }
+
+        setAuthCookies(reply, accessToken, refreshToken, "admin");
+
+        return sendSuccess(reply, {
+          user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            role: user.role,
+            isEmailVerified: user.isEmailVerified,
+          },
+          accessToken,
+          refreshToken,
+        });
+      } catch (err: unknown) {
+        return handleRouteError(reply, err);
+      }
+    });
 
   // ─── GET /me ──────────────────────────────────────────────────
   fastify.get("/me", { preHandler: [authenticate] }, async (request, reply) => {
@@ -219,18 +220,24 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   // ─── POST /refresh ────────────────────────────────────────────
   fastify.post("/refresh", async (request, reply) => {
-    const refreshToken = request.cookies?.refresh_token || (request.body as any)?.refreshToken;
+    const isAdminPortal =
+      request.headers["x-auth-portal"] === "admin" ||
+      (!request.cookies?.refresh_token && Boolean(request.cookies?.admin_refresh_token));
+    const portal = isAdminPortal ? "admin" : "customer";
+    const refreshToken =
+      (isAdminPortal ? request.cookies?.admin_refresh_token : request.cookies?.refresh_token) ||
+      (request.body as any)?.refreshToken;
     if (!refreshToken) {
       return sendError(reply, "Refresh token required", 401);
     }
 
     try {
       const tokens = await authService.refreshAccessToken(refreshToken, fastify.redis);
-      setAuthCookies(reply, tokens.accessToken, tokens.refreshToken);
+      setAuthCookies(reply, tokens.accessToken, tokens.refreshToken, portal);
       return sendSuccess(reply, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
     } catch (err: unknown) {
       if ((err as any)?.statusCode === 401) {
-        clearAuthCookies(reply);
+        clearAuthCookies(reply, portal);
       }
       return handleRouteError(reply, err);
     }
@@ -238,11 +245,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   // ─── POST /logout ─────────────────────────────────────────────
   fastify.post("/logout", async (request, reply) => {
+    const isAdminPortal = request.headers["x-auth-portal"] === "admin";
+    const portal = isAdminPortal ? "admin" : "customer";
     const accessToken =
-      request.cookies?.access_token ??
+      (isAdminPortal ? request.cookies?.admin_access_token : request.cookies?.access_token) ??
       request.headers.authorization?.replace("Bearer ", "");
     const refreshToken =
-      request.cookies?.refresh_token ??
+      (isAdminPortal ? request.cookies?.admin_refresh_token : request.cookies?.refresh_token) ??
       (request.body as any)?.refreshToken;
 
     if (accessToken) {
@@ -259,7 +268,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     if (refreshToken) {
       await authService.logout(refreshToken);
     }
-    clearAuthCookies(reply);
+    clearAuthCookies(reply, portal);
     return sendSuccess(reply, { message: "Logged out" });
   });
 
@@ -311,18 +320,18 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     async (request, reply) => {
-    const parsed = resetPasswordSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return sendError(reply, parsed.error.errors[0].message, 400);
-    }
+      const parsed = resetPasswordSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendError(reply, parsed.error.errors[0].message, 400);
+      }
 
-    try {
-      await authService.resetPassword(parsed.data.token, parsed.data.password);
-      return sendSuccess(reply, { message: "Password reset successfully" });
-    } catch (err: unknown) {
-      return handleRouteError(reply, err);
-    }
-  });
+      try {
+        await authService.resetPassword(parsed.data.token, parsed.data.password);
+        return sendSuccess(reply, { message: "Password reset successfully" });
+      } catch (err: unknown) {
+        return handleRouteError(reply, err);
+      }
+    });
 };
 
 export default authRoutes;

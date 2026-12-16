@@ -85,6 +85,7 @@ const buildServer = async () => {
       "X-Session-ID",
       "X-Store-ID",
       "X-Guest-Session",
+      "X-Auth-Portal",
       "Cookie",
     ],
   });

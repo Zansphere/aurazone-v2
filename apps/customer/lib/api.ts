@@ -22,7 +22,11 @@ class ApiClient {
     _isRetry = false
   ): Promise<ApiResponse<T>> {
     const guestSession = typeof window !== "undefined" ? localStorage.getItem("guest_session_id") : null;
-    const accessToken = typeof window !== "undefined" ? localStorage.getItem("customer_access_token") : null;
+    const rawAccessToken = typeof window !== "undefined" ? localStorage.getItem("customer_access_token") : null;
+    const accessToken =
+      rawAccessToken && rawAccessToken !== "undefined" && rawAccessToken !== "null"
+        ? rawAccessToken
+        : null;
     
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...options,
@@ -65,17 +69,32 @@ class ApiClient {
     this.isRefreshing = true;
     this.refreshPromise = (async () => {
       try {
+        const storedRefreshToken =
+          typeof window !== "undefined" ? localStorage.getItem("customer_refresh_token") : null;
+        const validRefreshToken =
+          storedRefreshToken && storedRefreshToken !== "undefined" && storedRefreshToken !== "null"
+            ? storedRefreshToken
+            : null;
         const res = await fetch(`${this.baseUrl}/auth/refresh`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
+          body: validRefreshToken ? JSON.stringify({ refreshToken: validRefreshToken }) : undefined,
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("customer_access_token");
+            localStorage.removeItem("customer_refresh_token");
+          }
+          return false;
+        }
         try {
           const json = await res.json();
           const newToken = json?.data?.accessToken;
-          if (newToken && typeof window !== "undefined") {
-            localStorage.setItem("customer_access_token", newToken);
+          const newRefreshToken = json?.data?.refreshToken;
+          if (typeof window !== "undefined") {
+            if (newToken) localStorage.setItem("customer_access_token", newToken);
+            if (newRefreshToken) localStorage.setItem("customer_refresh_token", newRefreshToken);
           }
         } catch {
           // Cookie-only refresh is still valid

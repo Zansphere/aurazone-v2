@@ -22,6 +22,7 @@ export function Header() {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
+      //
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

@@ -22,10 +22,11 @@ export function Header() {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
+      //
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, []); //use effect
 
   const initials = user?.fullName
     ? user.fullName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()

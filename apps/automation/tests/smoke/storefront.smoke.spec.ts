@@ -66,7 +66,14 @@ test.describe("Storefront smoke", () => {
     await expect(page.getByRole("heading", { name: "Order History" })).toBeVisible();
 
     await page.getByRole("button", { name: "Sign out" }).click();
-    await page.goto("/");
+    // The app returns to the home page once the server has confirmed the sign-out.
+    // Leaving earlier cancels the request and the customer stays signed in.
+    await page.waitForURL((url) => url.pathname === "/");
+
+    // "My Account" also shows for a moment while the page is still checking the login, so wait for that check
+    const loginCheck = page.waitForResponse((r) => r.url().includes("/auth/me") && r.request().method() === "GET");
+    await page.reload();
+    expect((await loginCheck).status()).toBe(401);
     await expect(page.getByRole("link", { name: "My Account" })).toBeVisible();
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import React from "react";
 import ProductsTab from "./ProductsTab";
 import { renderWithQueryClient } from "@/test-utils/test-wrapper";
@@ -53,7 +53,6 @@ describe("ProductsTab", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
   it("fetches and renders products list", async () => {
@@ -139,6 +138,11 @@ describe("ProductsTab", () => {
 
     const deleteBtn = screen.getByTitle("Delete product");
     fireEvent.click(deleteBtn);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent('delete "Hydrating Facial Cream"');
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith("/admin/products/prod-1");

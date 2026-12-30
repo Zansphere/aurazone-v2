@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import ImageUploader from "./ImageUploader";
 import { api } from "@/lib/api";
+import { toast } from "@/stores/toast.store";
 
 vi.mock("@/lib/api", () => ({
   api: {
@@ -13,7 +14,7 @@ vi.mock("@/lib/api", () => ({
 describe("ImageUploader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, "alert").mockImplementation(() => {});
+    vi.spyOn(toast, "error").mockImplementation(() => {});
   });
 
   it("renders existing images with remove buttons", () => {
@@ -58,7 +59,7 @@ describe("ImageUploader", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith(
+      expect(toast.error).toHaveBeenCalledWith(
         "Only JPEG, PNG, WebP, and GIF images are allowed."
       );
     });
@@ -78,7 +79,7 @@ describe("ImageUploader", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith("File size must be under 5MB.");
+      expect(toast.error).toHaveBeenCalledWith("File size must be under 5MB.");
     });
     expect(api.post).not.toHaveBeenCalled();
   });

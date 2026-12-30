@@ -1,12 +1,16 @@
 import { describe, it, expect, vi } from "vitest";
 import { ZodError, z } from "zod";
 import jwt from "jsonwebtoken";
+import Fastify from "fastify";
+import fastifyRateLimit from "@fastify/rate-limit";
 import {
   sanitizeError,
   sendSuccess,
   sendError,
   sendPaginated,
   handleRouteError,
+  globalErrorHandler,
+  rateLimitError,
 } from "./response.js";
 import type { FastifyReply } from "fastify";
 
@@ -153,5 +157,21 @@ describe("Response Middleware - Envelope Helpers", () => {
 
     expect(reply.statusCode).toBe(500);
     expect((reply as any).sentData.success).toBe(false);
+  });
+});
+
+describe("Rate limiting", () => {
+  it("answers 429 with a clear message once the limit is reached", async () => {
+    const app = Fastify();
+    app.setErrorHandler(globalErrorHandler);
+    await app.register(fastifyRateLimit, { max: 1, timeWindow: "1 minute", errorResponseBuilder: rateLimitError });
+    app.get("/", async () => ({ success: true }));
+
+    expect((await app.inject("/")).statusCode).toBe(200);
+    const limited = await app.inject("/");
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json()).toMatchObject({ success: false, message: "Rate limit exceeded. Please slow down." });
+
+    await app.close();
   });
 });

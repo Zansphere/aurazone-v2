@@ -77,9 +77,25 @@ jobs:
       - name: API Unit Tests
         run: pnpm --filter @aurazone/api test
 
+      - name: Admin Unit Tests
+        run: pnpm --filter @aurazone/admin test
+
+      - name: Shared Package Unit Tests
+        run: |
+          pnpm --filter @aurazone/utils exec vitest run
+          pnpm --filter @aurazone/validators exec vitest run
+
+  e2e:
+    name: E2E
+    needs: basic-checks
+    uses: ./.github/workflows/e2e.yml
+    with:
+      app_ref: ${{ github.sha }}
+      suites: '["live", "regression 1/2", "regression 2/2"]'
+
   deploy-test:
     name: Deploy to test.aurazone.shop
-    needs: basic-checks
+    needs: e2e
     runs-on: ubuntu-latest
     steps:
       - name: Deploy test branch to Hostinger VPS
@@ -115,18 +131,15 @@ jobs:
           echo "Health check failed for $URL"
           exit 1
 
-  automation-tests:
-    name: Run Automation Suite (automation branch)
+  deployed-smoke:
+    name: Smoke on test.aurazone.shop
     needs: deploy-test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      CI: "true"
-      TEST_ENV: ci
       TEST_WEB_URL: ${{ vars.TEST_WEB_URL || 'https://test.aurazone.shop' }}
       TEST_API_URL: ${{ vars.TEST_API_URL || 'https://test.api.aurazone.shop/api/v1' }}
       TEST_ADMIN_URL: ${{ vars.TEST_ADMIN_URL || 'https://test.admin.aurazone.shop' }}
-      JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
     steps:
       - name: Checkout automation branch
         uses: actions/checkout@v4
@@ -143,36 +156,28 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install automation dependencies
+      - name: Install tests
         working-directory: apps/automation
-        run: pnpm install
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
 
-      - name: Install Playwright Chromium
+      # Leaves out the @write tests, so no users or orders are left on the test site
+      - name: Run smoke on the deployed site
         working-directory: apps/automation
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run API automation tests
-        working-directory: apps/automation
-        run: pnpm test:api
-
-      - name: Run Web E2E automation tests
-        working-directory: apps/automation
-        run: pnpm test:web
+        run: pnpm test:smoke:deployed
 
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: automation-reports-${{ github.run_number }}
-          path: |
-            apps/automation/playwright-report
-            apps/automation/allure-results
-            apps/automation/reports
+          name: deployed-smoke-${{ github.run_number }}-${{ github.run_attempt }}
+          path: apps/automation/reports
           if-no-files-found: ignore
 
   promote-to-master:
     name: Open PR test -> master
-    needs: automation-tests
+    needs: deployed-smoke
     if: success()
     runs-on: ubuntu-latest
     permissions:

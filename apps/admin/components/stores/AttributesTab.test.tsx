@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import React from "react";
 import AttributesTab from "./AttributesTab";
 import { renderWithQueryClient } from "@/test-utils/test-wrapper";
@@ -50,7 +50,6 @@ describe("AttributesTab", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(api.get).mockResolvedValue({
       success: true,
       data: mockTemplates,
@@ -128,6 +127,11 @@ describe("AttributesTab", () => {
       (btn) => btn.className && btn.className.includes("hover:text-red-500")
     );
     fireEvent.click(deleteButtons[0]);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent('delete "Size"');
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith("/admin/attribute-templates/attr-1");

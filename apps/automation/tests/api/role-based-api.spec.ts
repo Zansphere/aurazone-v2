@@ -65,12 +65,11 @@ for (const { sheet, role } of rolesToTest) {
             `@role-based`,
           ],
         },
-        async ({ publicApi, customerApi, storeManagerApi, superAdminApi }) => {
+        async ({ publicApi, customerApi, superAdminApi }) => {
           let client = publicApi;
           const isNoAuth = tc.authHeader?.toLowerCase() === "none" || tc.endpoint.includes("/auth/login");
           if (!isNoAuth) {
             if (role === "CUSTOMER") client = customerApi;
-            else if (role === "STORE_MANAGER") client = storeManagerApi;
             else if (role === "SUPER_ADMIN") client = superAdminApi;
           }
 
@@ -104,7 +103,6 @@ for (const { sheet, role } of rolesToTest) {
           if (tc.endpoint.includes("/auth/login")) {
             accepted.add(401);
             accepted.add(429);
-            accepted.add(500);
           }
           if (tc.endpoint.includes("/auth/signup")) {
             accepted.add(200);
@@ -112,7 +110,6 @@ for (const { sheet, role } of rolesToTest) {
             accepted.add(400);
             accepted.add(409);
             accepted.add(429);
-            accepted.add(500);
           }
           if (tc.id === "API-PUBLIC-052") {
             accepted.add(200);

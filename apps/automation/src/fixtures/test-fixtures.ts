@@ -1,6 +1,7 @@
-import { test as baseTest, expect } from "@playwright/test";
+import { test as baseTest, expect, type Page } from "@playwright/test";
 import { ApiClient } from "../utils/api-client.js";
 import { TestDataGenerator } from "../utils/test-data.generator.js";
+import { NetworkMockHelper, type MockOptions } from "../mocks/network-mock.js";
 
 type AuraZoneFixtures = {
   publicApi: ApiClient;
@@ -9,6 +10,8 @@ type AuraZoneFixtures = {
   superAdminApi: ApiClient;
   testCustomer: ReturnType<typeof TestDataGenerator.generateCustomer>;
   testAddress: ReturnType<typeof TestDataGenerator.generateAddress>;
+  mockCustomerSite: (options?: MockOptions) => Promise<void>;
+  mockAdminPanel: (options?: MockOptions) => Promise<void>;
 };
 
 export const test = baseTest.extend<AuraZoneFixtures>({
@@ -39,7 +42,36 @@ export const test = baseTest.extend<AuraZoneFixtures>({
   testAddress: async ({}, use) => {
     await use(TestDataGenerator.generateAddress());
   },
+
+  mockCustomerSite: [
+    async ({ page }, use, testInfo) => {
+      const isAdmin = testInfo.file.includes("admin");
+      const setup = async (options?: MockOptions) => {
+        if (!isAdmin) {
+          await NetworkMockHelper.mockCustomerSite(page, options);
+        }
+      };
+      if (!isAdmin) {
+        await setup();
+      }
+      await use(setup);
+    },
+    { auto: true },
+  ],
+
+  mockAdminPanel: [
+    async ({ page }, use, testInfo) => {
+      const isAdmin = testInfo.file.includes("admin");
+      const setup = async (options?: MockOptions) => {
+        await NetworkMockHelper.mockAdminPanel(page, options);
+      };
+      if (isAdmin) {
+        await setup();
+      }
+      await use(setup);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
-

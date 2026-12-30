@@ -1,9 +1,8 @@
 name: Daily Smoke (master)
 
-# GitHub only runs schedules from the default branch, so this starts once it is on master.
+# Started every day at 09:00 India time by cron-job.org, through GitHub's workflow_dispatch API.
+# That API only finds this workflow once the file is on master (the default branch).
 on:
-  schedule:
-    - cron: "30 1 * * *" # 07:00 India time
   workflow_dispatch:
 
 permissions:

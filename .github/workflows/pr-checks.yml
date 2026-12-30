@@ -76,3 +76,11 @@ jobs:
       - name: API Unit Tests
         run: pnpm --filter @aurazone/api test
 
+      - name: Admin Unit Tests
+        run: pnpm --filter @aurazone/admin test
+
+      - name: Shared Package Unit Tests
+        run: |
+          pnpm --filter @aurazone/utils exec vitest run
+          pnpm --filter @aurazone/validators exec vitest run
+

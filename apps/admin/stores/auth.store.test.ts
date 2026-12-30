@@ -47,7 +47,7 @@ describe("useAuthStore", () => {
 
       await useAuthStore.getState().login("admin@aurazone.shop", "secret123");
 
-      expect(api.post).toHaveBeenCalledWith("/auth/login", {
+      expect(api.post).toHaveBeenCalledWith("/auth/admin/login", {
         email: "admin@aurazone.shop",
         password: "secret123",
       });

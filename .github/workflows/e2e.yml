@@ -1,0 +1,160 @@
+name: E2E on a throwaway stack
+
+# Builds the whole shop (API, customer, admin) inside the runner with an empty
+# database, seeds it and runs the tests from the `automation` branch against it.
+# Everything is deleted with the runner, so tests may create users and orders freely.
+
+on:
+  workflow_call:
+    inputs:
+      app_ref:
+        description: Branch or commit of the shop to test
+        required: true
+        type: string
+      suites:
+        description: 'JSON list of "live" (smoke + API, no mocks), "smoke", or "regression X/Y"'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(inputs.suites) }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aurazone_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aurazone_e2e
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/aurazone_e2e
+      REDIS_URL: redis://localhost:6379
+      # Only protects the throwaway stack; must match between the API and the tests
+      JWT_SECRET: throwaway-e2e-secret-not-used-anywhere-else
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      CUSTOMER_URL: http://localhost:3000
+      ADMIN_URL: http://localhost:3001
+      TEST_ENV: ci
+      TEST_API_URL: http://localhost:4000/api/v1
+      TEST_WEB_URL: http://localhost:3000
+      TEST_ADMIN_URL: http://localhost:3001
+    steps:
+      - name: Checkout shop
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.app_ref }}
+          path: app
+
+      - name: Checkout tests
+        uses: actions/checkout@v4
+        with:
+          ref: automation
+          path: tests
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            tests/apps/automation/pnpm-lock.yaml
+
+      - name: Install and build shop
+        working-directory: app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @aurazone/database db:generate
+          pnpm build
+
+      - name: Create and seed database
+        working-directory: app
+        run: |
+          pnpm --filter @aurazone/database db:migrate
+          pnpm --filter @aurazone/database db:seed
+
+      - name: Start shop
+        working-directory: app
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          (cd apps/api && NODE_ENV=test PORT=4000 nohup node dist/index.js > "$RUNNER_TEMP/logs/api.log" 2>&1 &)
+          (cd apps/customer && nohup pnpm exec next start --port 3000 > "$RUNNER_TEMP/logs/customer.log" 2>&1 &)
+          (cd apps/admin && nohup pnpm exec next start --port 3001 > "$RUNNER_TEMP/logs/admin.log" 2>&1 &)
+          for url in http://localhost:4000/health http://localhost:3000 http://localhost:3001/login; do
+            curl -fsS -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$url"
+            echo "Up: $url"
+          done
+
+      - name: Install tests
+        working-directory: tests/apps/automation
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Run ${{ matrix.suite }}
+        working-directory: tests/apps/automation
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            smoke) pnpm test:smoke ;;
+            # The pause lets the API's sign-in limit (5 per minute) reset between the two
+            live)
+              failed=0
+              REPORT_DIR=reports/smoke pnpm test:smoke || failed=1
+              sleep 65
+              REPORT_DIR=reports/api pnpm test:api || failed=1
+              exit $failed
+              ;;
+            regression*) pnpm test:regression --shard="${SUITE#regression }" ;;
+            *) echo "Unknown suite: $SUITE"; exit 1 ;;
+          esac
+
+      - name: Name the report
+        if: always()
+        id: report
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: echo "name=e2e-$(echo "$SUITE" | tr ' /' '--')-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.report.outputs.name }}
+          path: |
+            tests/apps/automation/reports
+            ${{ runner.temp }}/logs
+          retention-days: 14
+          if-no-files-found: ignore

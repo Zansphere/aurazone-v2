@@ -1,0 +1,66 @@
+name: Daily Smoke (master)
+
+# Started every day at 09:00 India time by cron-job.org, through GitHub's workflow_dispatch API.
+# That API only finds this workflow once the file is on master (the default branch).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-smoke
+  cancel-in-progress: false
+
+jobs:
+  master-smoke:
+    name: Full smoke on master (no mocks)
+    uses: ./.github/workflows/e2e.yml
+    with:
+      app_ref: master
+      suites: '["smoke"]'
+
+  production-check:
+    name: Production view-only check
+    # Set the repository variables PROD_WEB_URL, PROD_API_URL and PROD_ADMIN_URL to turn this on
+    if: vars.PROD_WEB_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEST_WEB_URL: ${{ vars.PROD_WEB_URL }}
+      TEST_API_URL: ${{ vars.PROD_API_URL }}
+      TEST_ADMIN_URL: ${{ vars.PROD_ADMIN_URL }}
+    steps:
+      - name: Checkout tests
+        uses: actions/checkout@v4
+        with:
+          ref: automation
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install tests
+        working-directory: apps/automation
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Run view-only smoke
+        working-directory: apps/automation
+        run: pnpm test:smoke:readonly
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-check-${{ github.run_attempt }}
+          path: apps/automation/reports
+          retention-days: 14
+          if-no-files-found: ignore

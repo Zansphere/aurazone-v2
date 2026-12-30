@@ -23,21 +23,6 @@ export interface RoleBasedTestCase {
   automation: string;
 }
 
-export interface MasterTestCase {
-  id: string;
-  title: string;
-  module: string;
-  subModule: string;
-  reqId: string;
-  type: string;
-  priority: string;
-  preconditions?: string;
-  testData?: string;
-  steps?: string;
-  expectedResult?: string;
-  automation?: string;
-}
-
 export interface DatabaseTestCase {
   id: string;
   table: string;
@@ -83,7 +68,7 @@ export function loadRoleBasedCases(sheetName: string): RoleBasedTestCase[] {
     const parsedStatuses = rawStatus
       .split(/[\s/,|]+/)
       .map((s) => parseInt(s, 10))
-      .filter((n) => !isNaN(n) && n >= 100 && n < 600);
+      .filter((n: number) => !isNaN(n) && n >= 100 && n < 600);
     const parsedStatus = parsedStatuses[0] || 200;
 
     const rawMethod = String(row["HTTP Method"] || "GET").trim().toUpperCase();
@@ -124,51 +109,6 @@ export function loadRoleBasedCases(sheetName: string): RoleBasedTestCase[] {
 }
 
 /**
- * Loads test cases from AuraZone_V2_Test_Suite_800.xlsx
- * @param sheetName e.g. "Smoke Test Cases", "Regression Test Cases", "Automation Test Cases", "Edge Cases"
- */
-export function loadSuite800Cases(sheetName: string = "Automation Test Cases"): MasterTestCase[] {
-  const cacheKey = `suite800_${sheetName}`;
-  if (cache.has(cacheKey)) return cache.get(cacheKey);
-
-  const filePath = envConfig.sheets.suite800;
-  if (!fs.existsSync(filePath)) {
-    console.warn(`[SheetLoader] File not found: ${filePath}`);
-    return [];
-  }
-
-  const wb = xlsx.readFile(filePath);
-  const sheet = wb.Sheets[sheetName] || wb.Sheets[wb.SheetNames[0]];
-  if (!sheet) return [];
-
-  const rows: any[] = xlsx.utils.sheet_to_json(sheet, { defval: "" });
-  const cases: MasterTestCase[] = [];
-
-  for (const row of rows) {
-    const id = row["Test Case ID"] || row["TC ID"] || "";
-    if (!id || typeof id !== "string" || !id.startsWith("TC-")) continue;
-
-    cases.push({
-      id,
-      title: row["Test Case Title"] || row["Title"] || "",
-      module: row["Module"] || "",
-      subModule: row["Sub Module"] || "",
-      reqId: row["Requirement ID"] || "",
-      type: row["Test Type"] || "",
-      priority: row["Priority"] || "Medium",
-      preconditions: row["Preconditions"] || "",
-      testData: row["Test Data"] || "",
-      steps: row["Test Steps"] || "",
-      expectedResult: row["Expected Result"] || "",
-      automation: row["Automation"] || "",
-    });
-  }
-
-  cache.set(cacheKey, cases);
-  return cases;
-}
-
-/**
  * Loads Database Testing cases from AuraZone_V2_Database_Testing_Sheet.xlsx
  */
 export function loadDatabaseCases(): DatabaseTestCase[] {
@@ -182,7 +122,7 @@ export function loadDatabaseCases(): DatabaseTestCase[] {
   }
 
   const wb = xlsx.readFile(filePath);
-  const sheetName = wb.SheetNames.find((n) => n.includes("DB Test") || n.includes("Cases")) || wb.SheetNames[0];
+  const sheetName = wb.SheetNames.find((n: string) => n.includes("DB Test") || n.includes("Cases")) || wb.SheetNames[0];
   const sheet = wb.Sheets[sheetName];
   if (!sheet) return [];
 

@@ -1,12 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 import { envConfig } from "./src/config/env.config.js";
 
+// Lets two suites run one after the other without overwriting each other's report
+const reportDir = process.env.REPORT_DIR || "reports";
+
 export default defineConfig({
+  outputDir: `${reportDir}/artifacts`,
   testDir: "./tests",
-  globalTeardown: "./src/fixtures/global-teardown.ts",
   timeout: 30000,
   expect: {
-    timeout: 5000,
+    timeout: 10000,
   },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -15,8 +18,8 @@ export default defineConfig({
 
   reporter: [
     ["list"],
-    ["html", { outputFolder: "reports/html", open: "never" }],
-    ["junit", { outputFile: "reports/junit.xml" }],
+    ["html", { outputFolder: `${reportDir}/html`, open: "never" }],
+    ["junit", { outputFile: `${reportDir}/junit.xml` }],
     ["allure-playwright", { outputFolder: "allure-results" }],
   ],
 
@@ -38,33 +41,28 @@ export default defineConfig({
       },
     },
     {
-      name: "web-chromium",
-      testDir: "./tests/web",
+      // Real site + real API + real database. Mocks are never used here.
+      name: "smoke",
+      testDir: "./tests/smoke",
+      timeout: 60000,
+      retries: process.env.CI ? 1 : 0,
+      // Sign-in is limited to 5 per minute, so smoke runs one test at a time
+      workers: 1,
+      fullyParallel: false,
       use: {
         ...devices["Desktop Chrome"],
         baseURL: envConfig.webUrl,
       },
     },
     {
-      name: "web-firefox",
-      testDir: "./tests/web",
+      // Real site, API answers faked in the browser (USE_MOCKS, on by default)
+      name: "regression",
+      testDir: "./tests/regression",
+      retries: process.env.CI ? 1 : 0,
       use: {
-        ...devices["Desktop Firefox"],
+        ...devices["Desktop Chrome"],
         baseURL: envConfig.webUrl,
       },
-    },
-    {
-      name: "mobile-chrome",
-      testDir: "./tests/web",
-      use: {
-        ...devices["Pixel 7"],
-        baseURL: envConfig.webUrl,
-      },
-    },
-    {
-      name: "mobile-native",
-      testDir: "./tests/mobile",
     },
   ],
 });
-

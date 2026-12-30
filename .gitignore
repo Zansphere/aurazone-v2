@@ -45,3 +45,9 @@ apps/automation/reports/
 apps/automation/allure-results/
 apps/automation/test-results/
 apps/automation/.token-cache.json
+
+# Playwright output
+apps/automation/test-results/
+apps/automation/reports/
+apps/automation/allure-results/
+apps/automation/.token-cache.json

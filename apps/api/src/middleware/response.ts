@@ -161,6 +161,16 @@ export function sendPaginated<T>(
   } satisfies ApiResponse<T[]>);
 }
 
+/**
+ * Error thrown by @fastify/rate-limit. It must carry a statusCode, otherwise
+ * globalErrorHandler reports it as an internal server error (500).
+ */
+export function rateLimitError(_request: FastifyRequest, context: { statusCode: number }): Error {
+  return Object.assign(new Error("Rate limit exceeded. Please slow down."), {
+    statusCode: context.statusCode,
+  });
+}
+
 export function globalErrorHandler(
   error: FastifyError,
   _request: FastifyRequest,

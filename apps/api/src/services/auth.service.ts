@@ -317,6 +317,36 @@ export async function createPasswordResetToken(email: string): Promise<string> {
   return token;
 }
 
+/**
+ * Save a new password and sign out every existing session of the user.
+ * Returns tokens for a fresh session, so the person changing the password stays signed in.
+ */
+export async function setPasswordAndRenewSession(
+  user: Pick<User, "id" | "email" | "role">,
+  newPassword: string,
+  deviceInfo?: string,
+  ipAddress?: string
+): Promise<{ accessToken: string; refreshToken: string }> {
+  const password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  const tokens = generateTokens({ userId: user.id, email: user.email!, role: user.role });
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { password } }),
+    prisma.userSession.deleteMany({ where: { userId: user.id } }),
+    prisma.userSession.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash: hashToken(tokens.refreshToken),
+        deviceInfo: deviceInfo ?? "web",
+        ipAddress: ipAddress ?? "0.0.0.0",
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    }),
+  ]);
+
+  return tokens;
+}
+
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   if (!token || typeof token !== "string") {
     throw Object.assign(new Error("Invalid or expired reset token"), { statusCode: 400 });

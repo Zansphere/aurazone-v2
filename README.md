@@ -66,6 +66,8 @@ pnpm run db:migrate:dev
 pnpm run db:seed
 ```
 
+> ⚠️ **Never run the seed on a staging or production database.** It deletes all data and creates logins whose passwords are public in this repository. It only runs on a local database, and refuses one that already has users unless you set `SEED_CONFIRM_WIPE` to the database name.
+
 ### 5. Running the Development Servers
 
 Use Turborepo to start the API, Admin, and Customer apps simultaneously:
@@ -89,7 +91,7 @@ pnpm run dev
 3. **Root Directory**: *(leave blank)*
 4. **Build Command**:
    ```bash
-   pnpm install --prod=false && pnpm --filter @aurazone/database db:generate && pnpm --filter @aurazone/database db:migrate && pnpm --filter @aurazone/database db:seed && pnpm run build
+   pnpm install --prod=false && pnpm --filter @aurazone/database db:generate && pnpm --filter @aurazone/database db:migrate && pnpm run build
    ```
 5. **Start Command**:
    ```bash

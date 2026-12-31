@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
@@ -75,4 +75,12 @@ jobs:
 
       - name: API Unit Tests
         run: pnpm --filter @aurazone/api test
+
+      - name: Admin Unit Tests
+        run: pnpm --filter @aurazone/admin test
+
+      - name: Shared Package Unit Tests
+        run: |
+          pnpm --filter @aurazone/utils exec vitest run
+          pnpm --filter @aurazone/validators exec vitest run
 

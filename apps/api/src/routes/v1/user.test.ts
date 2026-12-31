@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
+import bcrypt from "bcryptjs";
+import cookie from "@fastify/cookie";
 import userRoutes from "./user.routes.js";
 import { globalErrorHandler } from "../../middleware/response.js";
 
 vi.mock("@aurazone/database", () => ({
   prisma: {
+    $transaction: vi.fn(async (ops: any) => Promise.all(ops)),
+    userSession: {
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     user: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -22,7 +29,8 @@ vi.mock("@aurazone/database", () => ({
   },
 }));
 
-vi.mock("../../middleware/auth.js", () => ({
+vi.mock("../../middleware/auth.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../middleware/auth.js")>()),
   authenticate: async (request: any) => {
     request.user = { userId: "user-123", email: "test@example.com", role: "CUSTOMER" };
   },
@@ -169,5 +177,47 @@ describe("User Routes - Addresses", () => {
       expect(json.success).toBe(false);
       expect(json.message).toContain("6-digit PIN code");
     });
+  });
+});
+
+describe("User Routes - Change password", () => {
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    app = Fastify();
+    app.setErrorHandler(globalErrorHandler);
+    await app.register(cookie);
+    await app.register(userRoutes, { prefix: "/api/v1/users" });
+    await app.ready();
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-123",
+      email: "test@example.com",
+      role: "CUSTOMER",
+      password: await bcrypt.hash("OldPassword1", 4),
+    } as any);
+  });
+
+  const changePassword = (currentPassword: string) =>
+    app.inject({
+      method: "PUT",
+      url: "/api/v1/users/change-password",
+      payload: { currentPassword, newPassword: "NewPassword1" },
+    });
+
+  it("signs out every old session and gives this browser a new one", async () => {
+    const res = await changePassword("OldPassword1");
+
+    expect(res.statusCode).toBe(200);
+    expect(prisma.userSession.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-123" } });
+    expect(prisma.userSession.create).toHaveBeenCalledTimes(1);
+    expect(res.cookies.map((c) => c.name)).toEqual(expect.arrayContaining(["access_token", "refresh_token"]));
+  });
+
+  it("keeps sessions when the current password is wrong", async () => {
+    const res = await changePassword("WrongPassword1");
+
+    expect(res.statusCode).toBe(400);
+    expect(prisma.userSession.deleteMany).not.toHaveBeenCalled();
   });
 });

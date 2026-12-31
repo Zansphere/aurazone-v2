@@ -5,7 +5,7 @@ import fastifyRateLimit from "@fastify/rate-limit";
 import { prismaPlugin } from "./plugins/prisma.plugin.js";
 import { redisPlugin } from "./plugins/redis.plugin.js";
 import { v1Routes } from "./routes/v1/index.js";
-import { globalErrorHandler } from "./middleware/response.js";
+import { globalErrorHandler, rateLimitError } from "./middleware/response.js";
 import { env } from "./config/env.js";
 
 const buildServer = async () => {
@@ -97,11 +97,7 @@ const buildServer = async () => {
   await app.register(fastifyRateLimit, {
     max: 200,
     timeWindow: "1 minute",
-    errorResponseBuilder: () => ({
-      success: false,
-      message: "Rate limit exceeded. Please slow down.",
-      error: "Too Many Requests",
-    }),
+    errorResponseBuilder: rateLimitError,
   });
 
   await app.register(prismaPlugin);

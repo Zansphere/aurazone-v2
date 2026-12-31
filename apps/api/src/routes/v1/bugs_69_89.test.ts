@@ -65,6 +65,7 @@ vi.mock("@aurazone/database", () => {
       findMany: vi.fn().mockResolvedValue([]),
       delete: vi.fn(),
       deleteMany: vi.fn(),
+      create: vi.fn(),
     },
     order: {
       aggregate: vi.fn().mockResolvedValue({ _sum: { totalAmount: 1000 }, _count: { id: 5 } }),
@@ -88,13 +89,12 @@ vi.mock("@aurazone/database", () => {
   };
 });
 
+// Like the real package under Node: everything is on the default export, nothing is a named export
 vi.mock("bcryptjs", () => ({
   default: {
     compare: vi.fn().mockResolvedValue(true),
     hash: vi.fn().mockResolvedValue("mocked_hash"),
   },
-  compare: vi.fn().mockResolvedValue(true),
-  hash: vi.fn().mockResolvedValue("mocked_hash"),
 }));
 
 import { prisma } from "@aurazone/database";
@@ -524,6 +524,13 @@ describe("Bugs 69-89 Test Suite", () => {
 
       expect(res.statusCode).toBe(200);
       expect(JSON.parse(res.body).data.message).toBe("Password updated");
+
+      // Every old session is signed out; this browser gets a new one
+      expect(prisma.userSession.deleteMany).toHaveBeenCalledWith({ where: { userId: "admin-1" } });
+      expect(prisma.userSession.create).toHaveBeenCalledTimes(1);
+      expect(res.cookies.map((c) => c.name)).toEqual(
+        expect.arrayContaining(["admin_access_token", "admin_refresh_token"])
+      );
     });
 
     it("Bug 89: session revocation returns 404 for non-existent session and 403 for another user's session", async () => {

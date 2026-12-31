@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
+import bcrypt from "bcryptjs";
 import { storeSchema, categorySchema, productSchema, attributeTemplateSchema, storefrontSectionSchema } from "@aurazone/validators";
 import { parsePagination, slugify } from "@aurazone/utils";
 import { authenticate, requireRole, invalidateAuthUserCache, setAuthCookies } from "../../../middleware/auth.js";
@@ -2153,7 +2154,6 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const user = await prisma.user.findUnique({ where: { id: request.user!.userId } });
     if (!user?.password) return sendError(reply, "Password not set", 400);
 
-    const bcrypt = await import("bcryptjs");
     const valid = await bcrypt.compare(currentPassword, user.password);
     if (!valid) return sendError(reply, "Current password is incorrect", 400);
 

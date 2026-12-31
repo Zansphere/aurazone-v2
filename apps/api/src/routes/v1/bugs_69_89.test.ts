@@ -89,13 +89,12 @@ vi.mock("@aurazone/database", () => {
   };
 });
 
+// Like the real package under Node: everything is on the default export, nothing is a named export
 vi.mock("bcryptjs", () => ({
   default: {
     compare: vi.fn().mockResolvedValue(true),
     hash: vi.fn().mockResolvedValue("mocked_hash"),
   },
-  compare: vi.fn().mockResolvedValue(true),
-  hash: vi.fn().mockResolvedValue("mocked_hash"),
 }));
 
 import { prisma } from "@aurazone/database";

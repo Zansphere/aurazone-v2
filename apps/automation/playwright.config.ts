@@ -4,6 +4,9 @@ import { envConfig } from "./src/config/env.config.js";
 // Lets two suites run one after the other without overwriting each other's report
 const reportDir = process.env.REPORT_DIR || "reports";
 
+// Recordings of a real site would contain its passwords and sign-in cookies, so only record local runs
+const isLocal = /^(localhost|127\.0\.0\.1)(:|$)/.test(envConfig.webHost);
+
 export default defineConfig({
   outputDir: `${reportDir}/artifacts`,
   testDir: "./tests",
@@ -25,9 +28,9 @@ export default defineConfig({
 
   use: {
     baseURL: envConfig.apiUrl,
-    trace: "on-first-retry",
-    screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    trace: isLocal ? "on-first-retry" : "off",
+    screenshot: isLocal ? "only-on-failure" : "off",
+    video: isLocal ? "retain-on-failure" : "off",
   },
 
   projects: [

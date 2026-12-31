@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { assertSafeToSeed } from './seed-guard';
 
 const prisma = new PrismaClient();
 
@@ -19,6 +20,9 @@ function randomDate(daysBack: number): Date {
 }
 
 async function main() {
+  // The seed deletes everything and creates logins whose passwords are public in this repo
+  assertSafeToSeed(process.env, await prisma.user.count());
+
   console.log('🌱 Seeding database (comprehensive)...\n');
 
   // ═══════════════════════════════════════════════════════════════

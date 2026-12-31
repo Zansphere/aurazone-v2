@@ -1,7 +1,8 @@
 import type { FastifyPluginAsync } from "fastify";
 import { addressSchema } from "@aurazone/validators";
 import { prisma } from "@aurazone/database";
-import { authenticate, invalidateAuthUserCache } from "../../middleware/auth.js";
+import { authenticate, invalidateAuthUserCache, setAuthCookies } from "../../middleware/auth.js";
+import { setPasswordAndRenewSession } from "../../services/auth.service.js";
 import { sendSuccess, sendError } from "../../middleware/response.js";
 
 import bcrypt from "bcryptjs";
@@ -80,11 +81,13 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       return sendError(reply, "Incorrect current password", 400);
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 12);
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { password: hashedPassword },
-    });
+    const tokens = await setPasswordAndRenewSession(
+      user,
+      newPassword,
+      request.headers["user-agent"],
+      request.ip
+    );
+    setAuthCookies(reply, tokens.accessToken, tokens.refreshToken);
 
     return sendSuccess(reply, { message: "Password updated successfully" });
   };

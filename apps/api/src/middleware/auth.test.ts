@@ -21,7 +21,7 @@ vi.mock("@aurazone/database", () => ({
   },
 }));
 
-import { authenticate, optionalAuth, requireRole } from "./auth.js";
+import { authenticate, generateTokens, optionalAuth, requireRole } from "./auth.js";
 import { env } from "../config/env.js";
 import type { FastifyRequest, FastifyReply } from "fastify";
 
@@ -56,6 +56,17 @@ describe("Auth Middleware - authenticate", () => {
     email: "buyer@example.com",
     role: "CUSTOMER",
   };
+
+  it("refuses a refresh token used as an access token", async () => {
+    const token = generateTokens(mockPayload as any).refreshToken;
+    const req = createMockRequest({ authorization: `Bearer ${token}` });
+    const reply = createMockReply();
+
+    await authenticate(req, reply);
+
+    expect(reply.statusCode).toBe(401);
+    expect(req.user).toBeUndefined();
+  });
 
   it("authenticates valid Bearer token in Authorization header", async () => {
     const token = jwt.sign(mockPayload, env.JWT_SECRET, { expiresIn: "1h" });

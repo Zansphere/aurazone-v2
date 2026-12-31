@@ -165,15 +165,12 @@ jobs:
       # Leaves out the @write tests, so no users or orders are left on the test site
       - name: Run smoke on the deployed site
         working-directory: apps/automation
+        env:
+          # Until these secrets are set, the tests use the passwords from the seed
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+          TEST_CUSTOMER_PASSWORD: ${{ secrets.TEST_CUSTOMER_PASSWORD }}
         run: pnpm test:smoke:deployed
-
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: deployed-smoke-${{ github.run_number }}-${{ github.run_attempt }}
-          path: apps/automation/reports
-          if-no-files-found: ignore
+      # No report is uploaded: this repo is public and reports can contain the passwords typed by the tests
 
   promote-to-master:
     name: Open PR test -> master

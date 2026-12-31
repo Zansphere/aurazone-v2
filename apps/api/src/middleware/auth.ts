@@ -10,6 +10,8 @@ export interface JwtPayload {
   userId: string;
   email: string;
   role: Role;
+  /** Only set on refresh tokens */
+  type?: string;
   iat?: number;
   exp?: number;
 }
@@ -106,6 +108,12 @@ async function verifyAndAttachUser(
         ? "Token expired"
         : "Invalid token";
     return sendError(reply, message, 401);
+  }
+
+  // Refresh tokens are only good for POST /auth/refresh, which checks that the session still exists.
+  // Accepting one here would keep a signed-out session working for up to 7 days.
+  if (payload.type === "refresh") {
+    return sendError(reply, "Invalid token", 401);
   }
 
   const redis = (request.server as any)?.redis;
